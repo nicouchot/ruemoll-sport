@@ -36,6 +36,11 @@ sont communes à toutes les saisons ; les références (VMA, FC max, objectif ma
 de préparation. Saisons (années civiles) et périodes se gèrent dans « Paramètres » ; les saisies sont
 enregistrées à part des archives importées et priment sur elles.
 
+## Objectifs
+
+Liste unique de toutes les saisons : compétitions des archives, objectifs suivants de Nolio et objectifs créés
+dans l'application (avec leur résultat), enregistrés par compte à part des archives.
+
 ## Réglages et saisies
 
 Sur le site, ils sont enregistrés par compte (table `preferences`, `/api/preferences.php`). Les modifications

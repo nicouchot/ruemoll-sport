@@ -121,7 +121,7 @@ final class Web
                 . '</nav>';
         }
 
-        return '<header class="barre"><a class="marque" href="./">' . self::e(self::NOM) . '</a>' . $onglets . '</header>';
+        return '<header class="barre"><a class="marque" href="./?accueil=1#/tableau">' . self::e(self::NOM) . '</a>' . $onglets . '</header>';
     }
 
     private static function onglet(string $classe, string $cible, string $texte, string $titre, string $menu): string

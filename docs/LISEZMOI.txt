@@ -48,15 +48,16 @@ produit le fichier .js à placer à côté de index.html.
 
 Saisons
 -------
-La liste « Saison », en haut à gauche du Tableau de bord, des Métriques santé et des Objectifs, permet de passer
+La liste « Saison », en haut à gauche du Tableau de bord et des Métriques santé, permet de passer
 d'une saison à l'autre ; le dernier choix est mémorisé. Le Calendrier change de saison quand on change d'année ;
-le Catalogue et la Recherche ont un filtre « Toutes les saisons » ou une saison.
+le Catalogue, la Recherche et les Objectifs ont un filtre « Toutes les saisons » ou une saison. Le titre
+de l'application, en haut à gauche, ramène au Tableau de bord de la saison la plus récente déjà commencée.
 Pour ajouter une saison : déposer nolio_AAAA_archive.json et .js dans le dossier et ajouter une ligne dans saisons.js.
 
 Les vues
 --------
 - Tableau de bord : volumes hebdomadaires réalisé / prévu, charge, sports, temps par zone, sensations (filtre par préparation).
-- Calendrier : mois par mois, préparations colorées, prévu (pointillés) / réalisé (plein), compétitions, notes, questionnaires, métriques.
+- Calendrier : mois par mois (bouton « Aujourd'hui » pour revenir au mois courant), préparations colorées, prévu (pointillés) / réalisé (plein), compétitions, notes, questionnaires, métriques.
 - Fiche séance : prévu et réalisé côte à côte, structure avec allures calculées, consignes, zones, tours, ressentis, échanges.
 - Catalogue : une ligne par séance type, regroupées par catégorie (repliables ▾ / ▸, « Tout replier ») ; clic sur une ligne
   pour le détail (structure, allures, exercices, consignes, dates) ; filtres saison / toutes saisons, texte, catégorie,
@@ -71,7 +72,14 @@ Les vues
   La fiche séance affiche l'itinéraire et l'entraînement Garmin quand la feuille en donne un.
 - Durée / distance : quand une séance est construite en distance (ou en durée), l'autre valeur est estimée d'après
   les allures prévues et affichée avec « ~ » ; un « ⚠ » signale un écart entre durée/distance annoncées et structure.
-- Objectifs : préparations, courses avec résultats et questionnaires post-course, objectifs à venir.
+- Objectifs : une liste unique de toutes les saisons, la plus récente en haut (compétitions importées, objectifs
+  suivants de Nolio à venir, objectifs créés) ; filtres saison, texte, sport, statut, priorité, distance ; clic sur
+  une ligne pour le détail ; préparations en bas ; export JSON. « + Nouvel objectif » : nom et date obligatoires,
+  puis sport, priorité, distance, D+, temps visé, lieu, commentaire ; le résultat se saisit à partir de la date
+  (temps en h:mm:ss obligatoire). Un objectif créé apparaît dans le calendrier si sa saison existe, et son résultat
+  compte dans les volumes. « Compléter cet objectif » reprend un objectif suivant de Nolio ; un objectif ayant la
+  même date le remplace dans la liste. Les objectifs importés se mettent à jour par un nouvel import.
+  Enregistrés dans le compte (clé nolio_objectifs).
 - Métriques santé : FC repos, sommeil, poids, Body Battery… (courbe + moyennes par mois et par préparation).
 - Recherche : texte libre dans consignes, commentaires, échanges, notes et réponses aux questionnaires.
 - Saisons et préparations (haut de « Paramètres ») : une carte par saison (année civile), la plus récente en haut.
@@ -81,7 +89,8 @@ Les vues
   couleur. Sans date de fin, elle affiche « aujourd'hui » ; en créer une nouvelle la termine la veille. Les
   chevauchements sont refusés, les trous permis. Supprimer une période ne supprime aucune séance, et une période
   issue d'une archive peut être rétablie. Les allures actuelles sont celles de la période la plus récente
-  commencée. Chaque séance prend les allures de la période qui contient sa date ; le sélecteur « Allures affichées »
+  commencée. Chaque séance prend les allures de la période qui contient sa date ; le sélecteur « Allures affichées » (fiche séance,
+  catalogue, « Zones et allures spécifiques » ; périodes « Saison - Période », la plus récente en haut)
   permet de la revoir avec d'autres. Courbe VMA / objectif marathon sous la liste.
   Nolio ne garde pas d'historique des zones : valeurs relevées dans les séances Nolio, ou déduites de l'AM cible (Excel).
   Les saisies sont enregistrées dans le compte (en local, dans le navigateur ; « Exporter allures.json » pour les
@@ -107,7 +116,7 @@ Les vues
   Allures fixes converties en zone, cibles RPE signalées (inchangées). La séance créée apparaît dans le calendrier (⧉,
   pointillés) et dans le menu « Séances planifiées » (liste, suppression, export / import JSON). Elle est enregistrée
   dans ce navigateur : exporter pour la conserver. Une date sans saison chargée (ex. 2027) n'apparaît que dans la liste.
-- Zones et allures spécifiques (bas de « Paramètres ») : % des zones, allures spécifiques (AM, AM+5,
+- Zones et allures spécifiques (bas de « Paramètres », valeurs recalculées selon « Allures affichées ») : % des zones, allures spécifiques (AM, AM+5,
   à ajouter : AS10, AS21…), communes à toutes les saisons. La VMA, la FC max et l'objectif marathon se règlent
   par période ; une séance hors période garde les références de l'archive de son année.
   Tout l'affichage se recalcule. Export et import des zones en JSON.

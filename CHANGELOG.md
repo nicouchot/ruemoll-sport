@@ -1,5 +1,21 @@
 # Journal des modifications
 
+## [0.5.0] - 2026-12-04
+
+### Modifié
+- Le titre du bandeau ramène au Tableau de bord de la saison la plus récente déjà commencée.
+- « Objectifs » devient une liste unique, toutes saisons, l'objectif le plus récent en haut, présentée comme le
+  catalogue : tableau par saison repliable, détail au clic, choix « Toutes les saisons » ou une saison, texte,
+  sport, statut, priorité et distance. Les « objectifs suivants » de Nolio à venir y sont intégrés.
+- Le menu « Allures affichées » passe dans « Zones et allures spécifiques » et recalcule les zones, allures et
+  l'aperçu avec la période choisie. Ses périodes se lisent « Saison - Période », la plus récente en haut.
+
+### Ajouté
+- Bouton « Aujourd'hui » dans le Calendrier.
+- Création, modification et suppression d'objectifs, avec saisie du résultat à partir de la date de la course ;
+  ils apparaissent dans le calendrier et les volumes (réglage `nolio_objectifs`).
+- Export JSON de la liste des objectifs.
+
 ## [0.4.0] - 2026-12-04
 
 ### Modifié

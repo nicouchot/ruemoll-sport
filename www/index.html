@@ -166,6 +166,10 @@ table.t th{top:var(--barre)} .scroll table.t th{top:0}
 .saisonc .tete{margin-bottom:12px} .saisonc .tete h3{margin:0 8px 0 0} .saisonc .tete label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
 .saisonc input[type=date]{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 8px;height:32px;color:inherit;font:inherit}
 .large{overflow-x:auto}
+table.obj{min-width:880px} table.obj col.c-od{width:96px} table.obj col.c-os{width:130px} table.obj col.c-op{width:92px} table.obj col.c-on{width:78px} table.obj col.c-ot{width:74px} table.obj col.c-or{width:78px} table.obj col.c-oe{width:108px} table.obj td .tag{white-space:nowrap}
+.formo{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px} .formo label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)} .formo .plein{grid-column:1/-1}
+.formo input,.formo select,.formo textarea{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 9px;color:inherit;font:inherit;font-size:13px;width:100%;box-sizing:border-box} .formo textarea{min-height:60px;resize:vertical}
+.priorite{background:#c9961a;color:#fff}
 main select{max-width:100%} .paceview{max-width:100%;min-width:0} .paceview select{min-width:0;flex:0 1 auto}
 @media (max-width:800px){.app{grid-template-columns:minmax(0,1fr)} .card{min-width:0;overflow-x:auto} .card .row select{min-width:0;flex:0 1 100%}}
 table.prep{width:100%;min-width:900px;table-layout:fixed;border-collapse:collapse;font-size:13px}
@@ -590,19 +594,23 @@ function paramsForPeriod(base, p){ if(!p||!base) return base; if(!base.__k) Obje
 function viewParams(e, base){ base=base||S.params; const v=S.paceView||'periode'; const own=periodOfEvent(e); const p= v==='periode'? own : periodById(v); S._ownView= !(v!=='periode'&&p&&p!==own); return p? paramsForPeriod(base,p) : base; }
 // séances converties de la feuille : l'allure d'origine (cible.feuille) sert tant qu'on affiche les allures de l'époque
 const useFeuille=c=>c&&c.feuille&&S._ownView!==false;
-function paceViewSelect(e){ const P=(S.allures&&S.allures.periodes)||[]; const own=periodOfEvent(e); const cur=S.paceView||'periode'; const shown= cur==='periode'? own : periodById(cur);
+function paceViewSelect(e, zones){ const P=((S.allures&&S.allures.periodes)||[]).slice().sort((a,b)=>String(b.debut).localeCompare(String(a.debut))); const own=periodOfEvent(e); const cur=S.paceView||'periode'; const shown= cur==='periode'? own : periodById(cur);
+  const defaut= zones? 'Période de chaque séance (ici : références actuelles)' : e===null?'Période de chaque séance (allures de l\'époque)' : own?'Période de la séance : '+libellePeriode(own) : 'Hors préparation (références de l\'année)';
   return `<div class="row small paceview"><span class="muted">Allures affichées</span><select class="famsel" data-paceview>
-    <option value="periode" ${cur==='periode'?'selected':''}>${e===null?'Période de chaque séance (allures de l\'époque)':own?'Période de la séance — '+esc(own.nom):'Hors période (références de l\'année)'}</option>
+    <option value="periode" ${cur==='periode'?'selected':''}>${esc(defaut)}</option>
     <option value="actuel" ${cur==='actuel'?'selected':''}>Actuelles (${esc(S.allures&&S.allures.actuel?S.allures.actuel.source.replace(/^Nolio \(|\)$/g,''):'')})</option>
-    ${P.map(p=>`<option value="${esc(p.id)}" ${cur===p.id?'selected':''}>${esc(p.nom)} (${esc(String(p.debut).slice(0,4))})</option>`).join('')}</select>
+    ${P.map(p=>`<option value="${esc(p.id)}" ${cur===p.id?'selected':''}>${esc(libellePeriode(p))}</option>`).join('')}</select>
     ${shown?`<span class="tag" data-tip="${esc(shown.source)}${shown.notes?'<br>'+esc(shown.notes):''}">VMA ${nf(shown.vma_kmh,1)} km/h${shown.am_allure?' · AM '+esc(shown.am_allure)+'/km':''} · FC max ${esc(shown.fc_max_bpm)}</span>`:''}${cur!=='periode'&&own&&shown&&own.id!==shown.id?'<span class="moved">allures recalculées ≠ époque</span>':''}</div>`; }
+const libellePeriode=p=>'Saison '+String(p.debut).slice(0,4)+' - '+p.nom;
 function bindPaceView(root, rer){ root.querySelectorAll('[data-paceview]').forEach(sl=>sl.onchange=()=>{ S.paceView=sl.value; store.set('nolio_pace_view',S.paceView); rer(); }); }
 function loadRoutes(){ if(S.routes) return Promise.resolve(S.routes); return new Promise(res=>{ const done=d=>{ S.routes=d||{itineraires:[]}; res(S.routes); };
   const repli=()=>MOI? done(null) : viaScript();
   if(/^https?:/.test(location.protocol)) lireDonnees('itineraires.json').then(r=>r.ok?r.json():null).then(d=>d?done(d):repli()).catch(repli); else viaScript();
   function viaScript(){ const sc=document.createElement('script'); sc.src='itineraires.js?t='+Date.now(); sc.onload=()=>{ const d=window.NOLIO_ITINERAIRES; sc.remove(); done(d); }; sc.onerror=()=>{ sc.remove(); done(null); }; document.head.appendChild(sc); } }); }
 function loadManifest(){ return new Promise(res=>{ const sc=document.createElement('script'); sc.src='saisons.js?t='+Date.now(); sc.onload=()=>{ if(Array.isArray(window.NOLIO_SAISONS)&&window.NOLIO_SAISONS.length) SAISONS=window.NOLIO_SAISONS.slice().sort((a,b)=>b.annee-a.annee); sc.remove(); res(); }; sc.onerror=()=>{ sc.remove(); res(); }; document.head.appendChild(sc); }); }
-function currentSaison(){ const q=new URLSearchParams(location.search).get('saison'); const st=store.get('nolio_saison'); const pick=a=>SAISONS.find(x=>String(x.annee)===String(a)); return pick(q)||pick(st)||SAISONS[0]; }
+function currentSaison(){ const adr=new URLSearchParams(location.search);
+  if(adr.has('accueil')){ adr.delete('accueil'); const reste=adr.toString(); history.replaceState(null,'',location.pathname+(reste?'?'+reste:'')+location.hash); const sa=saisonRecente(); if(sa){ store.set('nolio_saison',sa.annee); return sa; } }
+  const q=adr.get('saison'); const st=store.get('nolio_saison'); const pick=a=>SAISONS.find(x=>String(x.annee)===String(a)); return pick(q)||pick(st)||SAISONS[0]; }
 async function boot(saison){
   if(!saison){ await identifier(); if(!MOI) await loadManifest(); S.archives=SAISONS.slice(); await inventorier(); await loadAllures(); completerSaisons(); Object.keys(saisonsReglees()).forEach(a=>{ const sa=SAISONS.find(x=>x.creee&&String(x.annee)===a); if(sa) S.infos[a]=infoDe(squelette(sa)); }); saison=currentSaison(); S.catAll=!!store.get('nolio_cat_all'); S.catStruct=store.get('nolio_cat_struct')||''; S.catDecl=store.get('nolio_cat_decl')!==false; }
   S.saison=saison; DATA_FILE=saison.fichier+'.json'; DATA_JS=saison.fichier+'.js';
@@ -624,8 +632,24 @@ const PLAN_KEY='nolio_planifiees';
 const plansAll=()=>store.get(PLAN_KEY)||[];
 function isoWeek(d){ const t=new Date(d+'T12:00:00'); const day=(t.getDay()+6)%7; t.setDate(t.getDate()-day+3); const y=t.getFullYear(); const f=new Date(y,0,4); const w=1+Math.round(((t-f)/864e5-3+((f.getDay()+6)%7))/7); return y+'-S'+String(w).padStart(2,'0'); }
 function seasonYear(data){ return String((data.meta&&data.meta.periode&&data.meta.periode.debut)||'').slice(0,4); }
-function injectPlans(data){ if(!data||!data.calendrier) return; const y=seasonYear(data);
+function injectPlans(data){ if(!data||!data.calendrier) return; injectObjectifs(data); const y=seasonYear(data);
   data.calendrier.evenements=data.calendrier.evenements.filter(e=>!e.planifiee).concat(plansAll().filter(p=>p.date.slice(0,4)===y).map(p=>JSON.parse(JSON.stringify(p))));
+  data.calendrier.evenements.sort((a,b)=>a.date.localeCompare(b.date)); }
+const OBJ_KEY='nolio_objectifs';
+const objectifsSaisis=()=>store.get(OBJ_KEY)||[];
+const aPied=sp=>['Course à pied','Trail','Course à pied - Tapis'].includes(sp);
+const allureDe=(km,duree,sp)=>{ const t=toSec(duree); return km&&t&&aPied(sp)? paceStr(km/(t/3600))+'/km' : null; };
+// un objectif saisi devient une compétition prévue, plus une compétition réalisée quand le résultat est renseigné
+function evenementsObjectif(o){
+  const r=o.resultat, commun={date:o.date, moment:null, heure:null, semaine:isoWeek(o.date), phase:null, titre:o.nom, sport:o.sport||null, famille:'competition', echanges:[], saisie:true};
+  const prevue={...commun, id:o.id, type:'competition_prevue', realise_id:r?o.id+'-r':null, prevu:{duree_s:toSec(o.duree_objectif), duree:o.duree_objectif||'-', distance_km:o.distance_km, denivele_pos_m:o.denivele_pos_m, commentaire_coach:o.commentaire||null, structure:null, temps_par_zone_s:null}, competition:{lieu:o.lieu||null, epreuve:null, type_objectif:o.priorite||null}};
+  if(!r) return [prevue];
+  return [prevue, {...commun, id:o.id+'-r', type:'competition_realisee', prevu_id:o.id, competition:r.classement?{classement:r.classement}:null,
+    realise:{duree_s:toSec(r.duree), duree:r.duree, distance_km:r.distance_km, denivele_pos_m:r.denivele_pos_m, allure_moy:allureDe(r.distance_km,r.duree,o.sport), fc_moy:r.fc_moy?r.fc_moy+' bpm':null, charge_foster:null, temps_par_zone_s:null},
+    ressentis:{rpe:r.rpe, reponses:[], commentaire:r.commentaire?{auteur:(MOI&&MOI.prenom)||'Moi', texte:r.commentaire}:null}}];
+}
+function injectObjectifs(data){ if(!data||!data.calendrier) return; const y=seasonYear(data);
+  data.calendrier.evenements=data.calendrier.evenements.filter(e=>!e.saisie).concat(objectifsSaisis().filter(o=>o.date.slice(0,4)===y).flatMap(evenementsObjectif));
   data.calendrier.evenements.sort((a,b)=>a.date.localeCompare(b.date)); }
 // zone d'une allure (km/h) pour une VMA
 function zoneOfKmh(kmh,vma){ const pct=kmh/vma*100; const Z=(S.params.zones_allure||[]); const z=Z.find(z=>pct<(z.pct_vma||[])[1])||Z[Z.length-1]; return z? z.id : 'Z2'; }
@@ -700,7 +724,7 @@ async function loadSeasonData(sa){ S.allData=S.allData||{}; if(S.allData[sa.anne
   if(S.saison&&String(S.saison.annee)===String(sa.annee)&&S.data) d=S.data;
   if(!d&&S.brut&&S.brut[sa.annee]){ d=S.brut[sa.annee]; delete S.brut[sa.annee]; }
   if(!d) d=await lireArchive(sa);
-  if(d){ appliquerPeriodes(d); applyFamOverrides(d, sa.fichier); applySportOverrides(d, sa.fichier); applyFamNames(d); const byId=new Map(d.calendrier.evenements.map(e=>[e.id,e])); S.allData[sa.annee]={data:d, byId, params: parametresDe(d), saison:sa}; }
+  if(d){ injectObjectifs(d); appliquerPeriodes(d); applyFamOverrides(d, sa.fichier); applySportOverrides(d, sa.fichier); applyFamNames(d); const byId=new Map(d.calendrier.evenements.map(e=>[e.id,e])); S.allData[sa.annee]={data:d, byId, params: parametresDe(d), saison:sa}; }
   return S.allData[sa.annee]||null; }
 const annee = () => String((S.data&&S.data.meta&&(S.data.meta.saison||(S.data.meta.periode&&S.data.meta.periode.debut||'').slice(0,4)))||'');
 function load(data, name){
@@ -810,6 +834,11 @@ function bandeau(){
   }
   return `<header class="barre"><a class="marque" href="#/tableau">${APP_NOM}</a>${onglets}</header>`;
 }
+// la saison la plus récente déjà commencée (une saison future vide n'est pas retenue)
+const saisonRecente=()=>{ const an=new Date().getFullYear(); return SAISONS.find(x=>Number(x.annee)<=an)||SAISONS[SAISONS.length-1]; };
+function allerAccueil(){ const sa=saisonRecente(); S.phase='all';
+  if(sa&&S.saison&&String(S.saison.annee)!==String(sa.annee)) changeSaison(sa.annee,'#/tableau'); else if(route().r==='tableau'){ render(); window.scrollTo(0,0); } else location.hash='#/tableau'; }
+document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('a.marque'); if(!a||e.button||e.ctrlKey||e.metaKey||e.shiftKey) return; e.preventDefault(); allerAccueil(); });
 // choix de la saison, en haut à gauche des écrans qui portent sur une seule saison
 function choixSaison(){
   const p=S.data.meta.periode, court={day:'numeric',month:'short',year:'numeric'};
@@ -956,7 +985,7 @@ function vCalendar(main){
   const chk=(k,l)=>`<label class="chip" style="cursor:pointer"><input type="checkbox" data-f="${k}" ${F[k]!==false?'checked':''}> ${l}</label>`;
   const mi=M-1;
   main.innerHTML=`<div class="top"><div><h2>Calendrier</h2><div class="hint">Prévu en pointillés, réalisé en plein (✓ relié à une séance prévue, ✗ séance prévue sans activité)</div></div>
-    <div class="row"><button class="btn" id="pm" ${M===1&&!saisonExiste(Y-1)?'disabled':''}>‹</button><select id="msel">${[...Array(12)].map((_,i)=>`<option value="${i}" ${i===mi?'selected':''}>${MOIS[i]}</option>`).join('')}</select><select id="ysel">${[...new Set([...SAISONS.map(x=>Number(x.annee)),Y])].sort().map(y=>`<option ${y===Y?'selected':''}>${y}</option>`).join('')}</select><button class="btn" id="nm" ${M===12&&!saisonExiste(Y+1)?'disabled':''}>›</button></div></div>
+    <div class="row"><button class="btn" id="auj" ${saisonExiste(new Date().getFullYear())?'':'disabled'}>Aujourd'hui</button><button class="btn" id="pm" ${M===1&&!saisonExiste(Y-1)?'disabled':''}>‹</button><select id="msel">${[...Array(12)].map((_,i)=>`<option value="${i}" ${i===mi?'selected':''}>${MOIS[i]}</option>`).join('')}</select><select id="ysel">${[...new Set([...SAISONS.map(x=>Number(x.annee)),Y])].sort().map(y=>`<option ${y===Y?'selected':''}>${y}</option>`).join('')}</select><button class="btn" id="nm" ${M===12&&!saisonExiste(Y+1)?'disabled':''}>›</button></div></div>
     <div class="calbar"><div class="calf">${chk('prevu','Prévues')}${chk('real','Réalisées')}${chk('comp','Compétitions')}${chk('note','Notes')}${chk('quiz','Questionnaires')}${chk('met','Métriques')}</div><div class="calph">${(S.data.phases||[]).map(p=>`<span class="chip" data-tip="${esc(p.nom)}${p.objectif?' — '+esc(p.objectif):''}"><span class="dot" style="background:${p.couleur}"></span>${esc(p.nom.replace(/^Préparation\s+(du\s+|de\s+l'|de\s+la\s+|de\s+)?/i,'').replace(/^./,c=>c.toUpperCase()))} <span class="muted">${fdate(p.debut,{day:'numeric',month:'short'})} → ${fdate(p.fin,{day:'numeric',month:'short'})}</span></span>`).join('')}</div></div>
     <div class="cal"><div class="h"></div>${JOURS.map(j=>`<div class="h">${j}</div>`).join('')}${cells}</div>
     ${monthSummary(Y,M)}`;
@@ -964,6 +993,7 @@ function vCalendar(main){
     if(String(an)===annee()){ S.month=mois; vCalendar(main); return; }
     if(!saisonExiste(an)) return;
     S.pendingMonth=mois; changeSaison(an,'#/calendrier'); };
+  $('#auj').onclick=()=>{ const t=new Date(); go(t.getFullYear(),t.getMonth()); const c=$('.d.today',main); if(c) c.scrollIntoView({block:'nearest',inline:'nearest'}); };
   $('#pm').onclick=()=>go(Y,M-2); $('#nm').onclick=()=>go(Y,M); $('#msel').onchange=e=>go(Y,Number(e.target.value)); $('#ysel').onchange=e=>go(Number(e.target.value),M-1);
   main.querySelectorAll('[data-f]').forEach(c=>c.onchange=()=>{ S.calFilters[c.dataset.f]=c.checked; vCalendar(main); });
 }
@@ -1035,23 +1065,24 @@ function famEditor(p){
   const f0=c.item.famille_origine;
   return `<span class="row" style="gap:6px"><select class="famsel" data-evfam="${esc(c.item.id)}" data-tip="Type de séance (catégorie du catalogue)${c.n>1?' — s\'applique aux '+c.n+' séances de ce type':''}">${famOptions(S.data).map(([id,n])=>`<option value="${esc(id)}" ${id===c.fam.id?'selected':''}>${esc(n)}</option>`).join('')}</select>${c.kind==='v'?`<a class="tag" href="#/catalogue/${encodeURIComponent(c.fam.id)}" data-tip="Voir dans le catalogue">${esc(c.item.id)}</a>`:''}${c.n>1?`<span class="small muted">${c.n} séances de ce type</span>`:''}${f0?`<span class="moved" data-tip="Catégorie d'origine : ${esc(FAM_NOMS[f0]||f0)}">modifié</span><button class="btn" style="padding:2px 8px;font-size:12px" data-evfamreset="${esc(c.item.id)}" data-orig="${esc(f0)}">Remettre</button>`:''}</span>`;
 }
+const lienObjectif=(id,sp)=>`<div class="row small" style="margin-top:8px"><span class="chip"><span class="dot" style="background:${sportCol(sp)}"></span>${esc(sp||'Sport non renseigné')}</span><a href="#/objectifs" onclick="S.objOpen='s|${esc(id)}'">Objectif créé dans l'application : modifier ou saisir le résultat →</a></div>`;
 function plannedCard(p){
   const pr=p.prevu||{}; const coh=coherence(pr,p.sport);
   return `<div class="card"><div class="row"><h3 style="margin:0">Prévu</h3><span class="tag">${esc(TYPE_LBL[p.type])}</span>${coachChip(coachOf(p))}</div>
     ${isPlan(p)&&p.type==='seance_prevue'||catItemOf(p.id)?`<div class="row small" style="margin-top:10px"><span class="muted">Type de séance</span>${famEditor(p)}</div>`:''}
-    <div class="row small" style="margin-top:8px"><span class="muted">Sport</span><span class="dot" style="background:${sportCol(p.sport)}"></span>${sportSelect(`data-evsport="${esc(p.id)}" data-tip="Sport de cette séance prévue"`, p.sport, p.sport_origine, sportList(S.data))}${p.sport_origine!==undefined?`<button class="btn" style="padding:2px 8px;font-size:12px" data-evsportreset="${esc(p.id)}" data-orig="${esc(p.sport_origine||'')}">Remettre</button>`:''}</div>
+    ${p.saisie?lienObjectif(p.id,p.sport):`<div class="row small" style="margin-top:8px"><span class="muted">Sport</span><span class="dot" style="background:${sportCol(p.sport)}"></span>${sportSelect(`data-evsport="${esc(p.id)}" data-tip="Sport de cette séance prévue"`, p.sport, p.sport_origine, sportList(S.data))}${p.sport_origine!==undefined?`<button class="btn" style="padding:2px 8px;font-size:12px" data-evsportreset="${esc(p.id)}" data-orig="${esc(p.sport_origine||'')}">Remettre</button>`:''}</div>`}
     ${p.recurrence?`<p class="small muted" style="margin:8px 0 0">↻ ${esc(p.recurrence)}</p>`:''}${planInfo(p)}${p.objectif?`<p class="small">🎯 ${esc(Object.entries(p.objectif).map(([k,v])=>k.replace(/_/g,' ')+' : '+v).join(' · '))}</p>`:''}<div class="metrics" style="margin:12px 0">${[['Type d\'objectif',p.competition&&p.competition.type_objectif],['Lieu',p.competition&&p.competition.lieu],['Épreuve',p.competition&&p.competition.epreuve],['Durée',(()=>{ const t=planTotals(pr); return t.dur? tl(t.dur,t.durTilde,hms) : pr.duree; })()],['Distance',(()=>{ const t=planTotals(pr); return t.km? tl(t.km,t.kmTilde,v=>nf(v,1)+' km') : null; })()],['D+',pr.denivele_pos_m!=null?nf(pr.denivele_pos_m)+' m':null]].filter(i=>i[1]&&i[1]!=='-').map(([l,v])=>`<div><div class="l">${l}</div><div class="v">${esc(v)}</div></div>`).join('')}</div>
     ${coh.length?`<p class="small warn">⚠ Incohérence : ${coh.map(esc).join(' ; ')}</p>`:''}${(()=>{ const t=planTotals(pr); return (t.durTilde||t.kmTilde)?'<p class="small muted" style="margin-top:-6px">~ : estimé d\'après les allures prévues (paramètres de la saison, allure à plat).</p>':''; })()}
     ${pr.structure&&pr.structure.length? profileSVG(pr.structure)+'<div style="height:10px"></div>'+renderStruct(pr.structure)+feuilleBlock(pr.structure_feuille) : ''}
     ${p.type==='seance_prevue'&&pr.structure&&pr.structure.length?`<div class="row" style="margin-top:10px"><a class="btn" href="#/dupliquer/${encodeURIComponent(p.id)}" data-tip="Copier cette séance vers une date et une période : allures, durée et distance recalculées">⧉ Dupliquer vers une période</a></div>`:''}
-    ${cleanComment(pr.commentaire_coach)?`<h3 style="margin-top:14px">${p.source==='feuille'?'Consigne (feuille)':'Consignes du coach'}</h3><div class="pre">${esc(cleanComment(pr.commentaire_coach))}</div>`:''}
+    ${cleanComment(pr.commentaire_coach)?`<h3 style="margin-top:14px">${p.saisie?'Commentaire':p.source==='feuille'?'Consigne (feuille)':'Consignes du coach'}</h3><div class="pre">${esc(cleanComment(pr.commentaire_coach))}</div>`:''}
     ${pr.temps_par_zone_s?`<h3 style="margin-top:14px">Temps prévu par zone</h3>${zonesBlock(pr.temps_par_zone_s)}`:''}
     <p class="small muted" style="margin-bottom:0">Allures affichées selon les paramètres ${paramsModified()?'<b>modifiés</b>':annee()} — <a href="#/allures">modifier</a></p></div>`;
 }
 function realCard(r, hasPlan){
   const x=r.realise||{}; const rs=r.ressentis||{};
   return `<div class="card"><div class="row"><h3 style="margin:0">Réalisé</h3>${r.source==='strava'?'<span class="tag">Source Strava</span>':''}${r.heure?`<span class="tag">${esc(r.moment||'')} ${esc(r.heure)}</span>`:''}</div>
-    <div class="row small" style="margin-top:10px"><span class="muted">Sport</span><span class="dot" style="background:${sportCol(r.sport)}"></span>${sportSelect(`data-evsport="${esc(r.id)}" data-tip="Sport de cette activité"`, r.sport, r.sport_origine, sportList(S.data))}${r.sport_origine!==undefined?`<button class="btn" style="padding:2px 8px;font-size:12px" data-evsportreset="${esc(r.id)}" data-orig="${esc(r.sport_origine||'')}">Remettre</button>`:''}</div>
+    ${r.saisie?lienObjectif(r.prevu_id,r.sport):`<div class="row small" style="margin-top:10px"><span class="muted">Sport</span><span class="dot" style="background:${sportCol(r.sport)}"></span>${sportSelect(`data-evsport="${esc(r.id)}" data-tip="Sport de cette activité"`, r.sport, r.sport_origine, sportList(S.data))}${r.sport_origine!==undefined?`<button class="btn" style="padding:2px 8px;font-size:12px" data-evsportreset="${esc(r.id)}" data-orig="${esc(r.sport_origine||'')}">Remettre</button>`:''}</div>`}
     <div style="margin:12px 0">${metricsGrid(x)}</div>
     ${r.competition?`<div class="metrics" style="margin-bottom:12px">${Object.entries(r.competition).map(([k,v])=>`<div><div class="l">${esc(k.replace('_',' '))}</div><div class="v">${esc(v)}</div></div>`).join('')}</div>`:''}
     <div class="metrics" style="margin-bottom:12px"><div><div class="l">RPE</div><div class="v">${rs.rpe!=null&&rs.rpe!==''?esc(rs.rpe)+' / 10':'–'}</div></div>${(rs.reponses||[]).filter(q=>q.question!=="Perception de l'effort").map(q=>`<div><div class="l">${esc(q.question)}</div><div class="v">${esc(q.valeur??'–')}${q.type==='echelle'&&q.max?' / '+esc(q.max):''}</div></div>`).join('')}</div>
@@ -1267,20 +1298,127 @@ function exportCatalogue(){
 }
 
 /* ===================== Vue : Objectifs ===================== */
+// Une seule liste, toutes saisons : compétitions des archives, « objectifs suivants » de Nolio et objectifs saisis.
+const STATUTS={realisee:'Réalisé',a_venir:'À venir',sans:'Sans résultat'};
+const DISTANCES={court:['Moins de 15 km',0,15], semi:['15 à 30 km',15,30], marathon:['30 à 45 km',30,45], ultra:['45 km et plus',45,1e9]};
+const statutDe=(r,date)=>r?'realisee':date>=ymd(new Date())?'a_venir':'sans';
+function listeObjectifs(jeux){
+  const L=[], cle=(d,n)=>d+'|'+norm(n||'');
+  objectifsSaisis().forEach(o=>L.push({key:'s|'+o.id, id:o.id, origine:'saisi', annee:o.date.slice(0,4), date:o.date, nom:o.nom, sport:o.sport||'', priorite:o.priorite||'', lieu:o.lieu||'', commentaire:o.commentaire||'', prevu:{distance_km:o.distance_km, denivele_pos_m:o.denivele_pos_m, duree_objectif:o.duree_objectif}, resultat:o.resultat? {...o.resultat, id:o.id+'-r', allure_moy:allureDe(o.resultat.distance_km,o.resultat.duree,o.sport), fc_moy:o.resultat.fc_moy?o.resultat.fc_moy+' bpm':null} : null, saisi:o, st:jeux.find(j=>String(j.saison.annee)===o.date.slice(0,4))}));
+  jeux.forEach(st=>{ const o=st.data.objectifs||{}; Object.keys(o).filter(k=>/^competitions_/.test(k)).forEach(k=>o[k].forEach(c=>{ const e=st.byId.get(c.id), comp=(e&&e.competition)||{};
+    L.push({key:'a|'+c.id, id:c.id, origine:'archive', annee:String(c.date).slice(0,4), date:c.date, nom:c.nom, sport:(e&&e.sport)||c.sport||'', priorite:c.type_objectif||comp.type_objectif||'', lieu:c.lieu||comp.lieu||'', commentaire:(c.prevu&&c.prevu.commentaire)||'', prevu:c.prevu||{}, resultat:c.resultat, st}); })); });
+  const dates=new Set(L.map(x=>x.date)), vus=new Set();
+  jeux.forEach(st=>((st.data.objectifs||{}).objectifs_suivants_nolio||[]).forEach(g=>{ if(!g.date||g.date<ymd(new Date())||dates.has(g.date)||vus.has(cle(g.date,g.nom))) return; vus.add(cle(g.date,g.nom));
+    L.push({key:'n|'+g.date+'|'+g.nom, origine:'nolio', annee:g.date.slice(0,4), date:g.date, nom:g.nom, sport:'', priorite:'', lieu:'', commentaire:'', prevu:{}, resultat:null}); }));
+  L.forEach(x=>{ x.statut=statutDe(x.resultat,x.date); x.km=(x.resultat&&x.resultat.distance_km)??x.prevu.distance_km??null; x.dp=(x.resultat&&x.resultat.denivele_pos_m)??x.prevu.denivele_pos_m??null; });
+  return L.sort((a,b)=>b.date.localeCompare(a.date)||a.nom.localeCompare(b.nom));
+}
+const quizApres=(data,date)=>{ const lim=new Date(date+'T12:00:00'); lim.setDate(lim.getDate()+5); const L=ymd(lim); return data.calendrier.evenements.find(x=>x.type==='questionnaire_reponse'&&/post/i.test(x.titre)&&x.date>=date&&x.date<=L); };
+const joursAvant=d=>Math.round((new Date(d)-new Date(ymd(new Date())))/864e5);
+const visee=x=>x.prevu.duree_objectif&&x.prevu.duree_objectif!=='-'? x.prevu.duree_objectif : '';
+const FORM_VIDE={nom:'',date:'',sport:'Course à pied',priorite:'',distance_km:'',denivele_pos_m:'',duree_objectif:'',lieu:'',commentaire:'',r_duree:'',r_distance_km:'',r_denivele_pos_m:'',r_classement:'',r_rpe:'',r_fc_moy:'',r_commentaire:''};
+function formulaireDe(o){ const v={...FORM_VIDE}; Object.keys(v).forEach(k=>{ const x=k.startsWith('r_')? o.resultat&&o.resultat[k.slice(2)] : o[k]; if(x!=null) v[k]=String(x); else if(k==='sport') v[k]=''; }); return v; }
+function lireFormulaire(v){
+  const txt=k=>String(v[k]||'').replace(/[<>]/g,'').trim(), nombre=(k,l,max)=>{ const t=txt(k).replace(',','.'); if(!t) return null; const n=Number(t); if(!(n>=0&&n<=max)) throw new Error(l+' : valeur incorrecte.'); return n; };
+  const temps=(k,l)=>{ const t=txt(k); if(t&&!/^\d{1,3}:[0-5]\d:[0-5]\d$/.test(t)) throw new Error(l+' : indiquez heures:minutes:secondes (ex. 3:10:00).'); return t||null; };
+  const o={nom:txt('nom'), date:txt('date'), sport:txt('sport'), priorite:txt('priorite'), distance_km:nombre('distance_km','Distance',10000), denivele_pos_m:nombre('denivele_pos_m','D+',100000), duree_objectif:temps('duree_objectif','Temps visé'), lieu:txt('lieu'), commentaire:txt('commentaire'), resultat:null};
+  if(!o.nom) throw new Error('Indiquez le nom de l\'objectif.');
+  if(!/^(19|20)\d\d-\d\d-\d\d$/.test(o.date)) throw new Error('Indiquez la date.');
+  if(Object.keys(v).some(k=>k.startsWith('r_')&&txt(k))){
+    if(o.date>ymd(new Date())) throw new Error('Un résultat ne peut pas être saisi avant la date de l\'objectif.');
+    o.resultat={duree:temps('r_duree','Temps réalisé'), distance_km:nombre('r_distance_km','Distance réalisée',10000)??o.distance_km, denivele_pos_m:nombre('r_denivele_pos_m','D+ réalisé',100000), classement:txt('r_classement'), rpe:nombre('r_rpe','RPE (0 à 10)',10), fc_moy:nombre('r_fc_moy','FC moyenne',250), commentaire:txt('r_commentaire')};
+    if(!o.resultat.duree) throw new Error('Indiquez le temps réalisé pour enregistrer un résultat.');
+  }
+  return o;
+}
+function formulaireObjectif(sports){
+  const F=S.objForm, v=F.v, passe=v.date&&v.date<=ymd(new Date());
+  const champ=(k,l,type='text',attr='')=>`<label>${l}<input type="${type}" data-champ="${k}" value="${esc(v[k])}" ${attr}></label>`;
+  const choix=(k,l,opts)=>`<label>${l}<select data-champ="${k}">${opts.map(([o,t])=>`<option value="${esc(o)}" ${v[k]===o?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+  const liste=[...new Set([...sports,'Hyrox','Triathlon',v.sport].filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  return `<div class="card" id="oform"><h3>${F.id?'Modifier l\'objectif':'Nouvel objectif'}</h3><div class="formo">
+    ${champ('nom','Nom *','text','maxlength="150"')}${champ('date','Date *','date')}${choix('sport','Sport',[['','Non renseigné'],...liste.map(x=>[x,x])])}${choix('priorite','Priorité',[['','Non renseignée'],['Principal','Principal'],['Secondaire','Secondaire']])}
+    ${champ('distance_km','Distance (km)','text','inputmode="decimal"')}${champ('denivele_pos_m','D+ (m)','text','inputmode="numeric"')}${champ('duree_objectif','Temps visé','text','placeholder="h:mm:ss"')}${champ('lieu','Lieu','text','maxlength="150"')}
+    <label class="plein">Commentaire<textarea data-champ="commentaire" maxlength="2000">${esc(v.commentaire)}</textarea></label></div>
+    <h3 style="margin:16px 0 6px">Résultat</h3>${passe||v.r_duree?`<div class="formo">
+    ${champ('r_duree','Temps réalisé','text','placeholder="h:mm:ss"')}${champ('r_distance_km','Distance (km)','text','inputmode="decimal" placeholder="distance prévue"')}${champ('r_denivele_pos_m','D+ (m)','text','inputmode="numeric"')}${champ('r_classement','Classement','text','maxlength="60"')}${champ('r_rpe','RPE (0 à 10)','text','inputmode="numeric"')}${champ('r_fc_moy','FC moyenne (bpm)','text','inputmode="numeric"')}
+    <label class="plein">Ressenti<textarea data-champ="r_commentaire" maxlength="2000">${esc(v.r_commentaire)}</textarea></label></div>`:'<p class="small muted" style="margin:0">Saisie possible à partir de la date de l\'objectif.</p>'}
+    ${F.erreur?`<p class="small ko">${esc(F.erreur)}</p>`:''}
+    <div class="row" style="margin-top:12px"><button class="btn primary" id="ook">Enregistrer</button><button class="btn" id="onon">Annuler</button></div></div>`;
+}
+function enregistrerObjectifs(L){
+  store.set(OBJ_KEY,L);
+  Object.values(S.allData||{}).forEach(x=>{ injectObjectifs(x.data); appliquerPeriodes(x.data); x.byId=new Map(x.data.calendrier.evenements.map(e=>[e.id,e])); });
+  S._search=null; S._health=null; load(S.data,S.file);
+}
 function vGoals(main){
-  const o=S.data.objectifs||{}; const comps=o[Object.keys(o).find(k=>/^competitions_/.test(k))]||[];
-  const today=ymd(new Date());
-  const days=d=>Math.round((new Date(d)-new Date(today))/864e5);
-  main.innerHTML=`${choixSaison()}<div class="top"><div><h2>Objectifs</h2><div class="hint">Courses de la saison avec résultats et questionnaires post-course</div></div></div>
-  <div class="grid g2"><div class="card"><h3>Préparations</h3>${(S.data.phases||[]).map(p=>{ const ev=S.data.calendrier.evenements.filter(e=>e.phase===p.id&&isReal(e)); return `<div style="border-left:4px solid ${p.couleur};padding:6px 12px;margin-bottom:10px"><b>${esc(p.nom)}</b> <span class="muted small">${fdate(p.debut,{day:'numeric',month:'long'})} → ${p.ouverte?'aujourd\'hui':fdate(p.fin,{day:'numeric',month:'long'})}</span><div class="small">${esc(p.objectif||'')}</div><div class="small muted">${ev.length} séances réalisées · ${nf(ev.reduce((a,e)=>a+(e.realise.distance_km||0),0))} km · ${nf(ev.reduce((a,e)=>a+(e.realise.denivele_pos_m||0),0))} m D+ · ${hhmm(ev.reduce((a,e)=>a+(e.realise.duree_s||0),0))}</div></div>`; }).join('')}</div>
-  <div class="card"><h3>Objectifs suivants (Nolio)</h3>${(o.objectifs_suivants_nolio||[]).map(g=>`<div class="row" style="margin:6px 0"><span class="chip">🏁 ${esc(g.nom)}</span><span class="muted small">${g.date?fdate(g.date,{day:'numeric',month:'long',year:'numeric'}):''}</span><span class="spacer"></span>${g.date?`<span class="tag">J${days(g.date)>=0?'-':'+'}${Math.abs(days(g.date))}</span>`:''}</div>`).join('')||'<p class="muted">Aucun.</p>'}</div></div>
-  <div class="card"><h3>Compétitions ${esc((S.data.meta.periode.debut||'').slice(0,4))}</h3><div class="tl">${comps.map(c=>{ const r=c.resultat; const q=r?postRaceQuiz(c.date):null; const ph=(S.data.phases||[]).find(p=>p.id===c.phase);
-    const scores=q?(q.reponses||[]).filter(x=>x.type==='echelle'):[];
-    return `<div class="it ${r?'done':''}"><div class="card" style="margin:0"><div class="row"><b style="font-size:15px">${esc(c.nom)}</b><span class="muted">${fdate(c.date,{weekday:'short',day:'numeric',month:'long'})}</span>${ph?`<span class="tag" style="color:${ph.couleur}">${esc(ph.nom)}</span>`:''}${c.type_objectif?`<span class="tag" style="${/Principal/i.test(c.type_objectif)?'background:#c9961a;color:#fff':''}">Objectif ${esc(c.type_objectif.toLowerCase())}</span>`:''}<span class="spacer"></span><span class="tag">${{realisee:'Réalisée',a_venir:'À venir',non_realisee_ou_non_liee:'Pas de résultat relié'}[c.statut]||esc(c.statut)}</span></div>
-      <div class="pair" style="margin-top:10px"><div><div class="small muted">Prévu</div><div>${[c.prevu.distance_km!=null?nf(c.prevu.distance_km,1)+' km':null,c.prevu.denivele_pos_m?nf(c.prevu.denivele_pos_m)+' m D+':null,c.prevu.duree_objectif&&c.prevu.duree_objectif!=='-'?'objectif '+c.prevu.duree_objectif:null].filter(Boolean).join(' · ')||'–'}</div></div>
-      <div><div class="small muted">Résultat</div><div>${r?`<b>${esc(r.duree)}</b> · ${nf(r.distance_km,1)} km · ${nf(r.denivele_pos_m)} m D+ · ${esc(r.allure_moy||'')} · FC ${esc(r.fc_moy||'–')} · RPE ${esc(r.rpe??'–')}`:'–'}</div></div></div>
-      ${scores.length?`<div class="row small" style="margin-top:8px">${scores.map(s=>`<span class="chip">${esc(s.question)} <b>${esc(s.valeur)}</b>/${esc(s.max)}</span>`).join('')}</div>`:''}
-      <div class="row small" style="margin-top:8px"><a href="#/evt/${encodeURIComponent(r?r.id:c.id)}">Fiche de la course →</a>${q?`<a href="#/evt/${encodeURIComponent(q.id)}">Questionnaire post-course →</a>`:''}</div></div></div>`; }).join('')}</div></div>`;
+  const toutes=S.objAll!==false;
+  if(toutes){ const manque=SAISONS.filter(sa=>String(sa.annee)!==annee()&&!(S.allData&&S.allData[sa.annee]));
+    if(manque.length&&!S._chargeObj){ main.innerHTML='<p class="muted">Chargement des saisons…</p>'; S._chargeObj=true; Promise.all(manque.map(loadSeasonData)).then(r=>{ S._chargeObj=r.some(x=>!x); if(route().r==='objectifs') vGoals($('#main')); S._chargeObj=false; }); return; } }
+  const cur={data:S.data, byId:S.byId, saison:S.saison||{annee:annee()}};
+  const jeux=toutes? SAISONS.map(sa=>String(sa.annee)===String(cur.saison.annee)? cur : (S.allData||{})[sa.annee]).filter(Boolean) : [cur];
+  const F=S.objF=S.objF||{q:'',sport:'',statut:'',prio:'',dist:''};
+  const tout=listeObjectifs(jeux).filter(x=>toutes||x.annee===annee());
+  const sports=[...new Set(tout.map(x=>x.sport||'-'))].sort((a,b)=>a.localeCompare(b));
+  if(F.sport&&!sports.includes(F.sport)) F.sport='';
+  const d=DISTANCES[F.dist];
+  const L=tout.filter(x=>(!F.sport||(x.sport||'-')===F.sport)&&(!F.statut||x.statut===F.statut)&&(!F.prio||(x.priorite||'-')===F.prio)&&(!d||(x.km!=null&&x.km>=d[1]&&x.km<d[2]))&&(!F.q||norm([x.nom,x.lieu,x.commentaire].join(' ')).includes(norm(F.q))));
+  const fold=new Set(store.get('nolio_obj_fold')||[]);
+  const annees=[...new Set(L.map(x=>x.annee))].sort().reverse();
+  const seg=(id,val,opts)=>`<div class="seg" id="${id}">${opts.map(([v,l])=>`<button data-v="${v}" class="${val===v?'on':''}">${l}</button>`).join('')}</div>`;
+  const lienEvt=(x,id,texte)=>{ const meme=x.st===cur; return `<a href="#/evt/${encodeURIComponent(id)}" ${meme?'':`data-go-saison="${esc(x.annee)}" data-go-id="${esc(id)}"`}>${texte}</a>`; };
+  const detail=x=>{ const r=x.resultat, q=r&&x.st? quizApres(x.st.data,x.date) : null, ph=periodeAu(x.date);
+    const scores=q?(q.reponses||[]).filter(z=>z.type==='echelle'):[];
+    return `<tr class="det"><td colspan="9"><div class="row small">${ph?`<span class="tag" style="color:${ph.couleur}">${esc(ph.nom)}</span>`:''}${x.lieu?`<span class="tag">${esc(x.lieu)}</span>`:''}<span class="tag">${{saisi:'Créé dans l\'application',archive:'Importé',nolio:'Objectif suivant (Nolio)'}[x.origine]}</span></div>
+      <div class="pair" style="margin-top:10px"><div><div class="small muted">Prévu</div><div>${esc([x.prevu.distance_km!=null?nf(x.prevu.distance_km,1)+' km':null,x.prevu.denivele_pos_m?nf(x.prevu.denivele_pos_m)+' m D+':null,visee(x)?'objectif '+visee(x):null].filter(Boolean).join(' · ')||'–')}</div></div>
+      <div><div class="small muted">Résultat</div><div>${r?[`<b>${esc(r.duree||'–')}</b>`,r.distance_km!=null?nf(r.distance_km,1)+' km':null,r.denivele_pos_m!=null?nf(r.denivele_pos_m)+' m D+':null,r.allure_moy?esc(r.allure_moy):null,r.fc_moy?'FC '+esc(r.fc_moy):null,r.classement&&r.classement!=='-'?'classement '+esc(r.classement):null,r.rpe!=null?'RPE '+esc(r.rpe):null].filter(Boolean).join(' · '):'–'}</div></div></div>
+      ${x.commentaire?`<div class="small pre" style="margin-top:8px">${esc(x.commentaire)}</div>`:''}${r&&x.origine==='saisi'&&r.commentaire?`<div class="small pre" style="margin-top:8px"><span class="muted">Ressenti :</span> ${esc(r.commentaire)}</div>`:''}
+      ${scores.length?`<div class="row small" style="margin-top:8px">${scores.map(z=>`<span class="chip">${esc(z.question)} <b>${esc(z.valeur)}</b>/${esc(z.max)}</span>`).join('')}</div>`:''}
+      <div class="row small" style="margin-top:10px">${x.origine!=='nolio'&&x.st?lienEvt(x,r&&r.id?r.id:x.id,'Fiche de la course →'):''}${q?lienEvt(x,q.id,'Questionnaire post-course →'):''}${x.origine==='saisi'&&!x.st?'<span class="muted">Visible dans le calendrier une fois la saison '+esc(x.annee)+' créée dans <a href="#/allures">Paramètres</a>.</span>':''}<span class="spacer"></span>
+      ${x.origine==='saisi'?`<button class="btn mini" data-modif="${esc(x.id)}">${x.statut==='sans'?'Saisir le résultat / modifier':'Modifier'}</button><button class="btn mini" data-suppr="${esc(x.id)}">✕ Supprimer</button>`:x.origine==='nolio'?`<button class="btn mini" data-completer="${esc(x.key)}">Compléter cet objectif</button>`:'<span class="muted">Importé : se met à jour par un nouvel import.</span>'}</div></td></tr>`; };
+  const ligne=x=>{ const ouvert=S.objOpen===x.key, j=joursAvant(x.date); return `<tr class="it ${ouvert?'open':''}" data-open="${esc(x.key)}"><td class="mono small">${esc(fdate(x.date,{day:'2-digit',month:'2-digit',year:'numeric'}))}</td><td><b>${esc(x.nom)}</b></td><td><span class="chip"><span class="dot" style="background:${sportCol(x.sport)}"></span>${esc(x.sport||'–')}</span></td><td>${x.priorite?`<span class="tag ${/Principal/i.test(x.priorite)?'priorite':''}">${esc(x.priorite)}</span>`:'<span class="muted">–</span>'}</td><td class="mono small">${x.km!=null?nf(x.km,1)+' km':'–'}</td><td class="mono small">${x.dp?nf(x.dp)+' m':'–'}</td><td class="mono small">${esc(visee(x)||'–')}</td><td class="mono small"><b>${esc((x.resultat&&x.resultat.duree)||'–')}</b></td><td><span class="tag">${x.statut==='a_venir'?'J-'+j:STATUTS[x.statut]}</span></td></tr>${ouvert?detail(x):''}`; };
+  const cartes=annees.map(a=>{ const R=L.filter(x=>x.annee===a), plie=fold.has(a); return `<div class="card fam ${plie?'folded':''}" style="padding-bottom:${plie?14:6}px"><h3><button class="fold" data-fold="${a}" data-tip="${plie?'Déplier':'Replier'}">${plie?'▸':'▾'}</button>Saison ${esc(a)} <span class="tag">${R.length} objectif(s)</span>${saisonExiste(a)?'':'<span class="small muted">saison pas encore créée</span>'}</h3>
+    ${plie?'':`<div class="large"><table class="cc obj"><colgroup><col class="c-od"><col><col class="c-os"><col class="c-op"><col class="c-on"><col class="c-on"><col class="c-ot"><col class="c-or"><col class="c-oe"></colgroup><tr><th>Date</th><th>Objectif</th><th>Sport</th><th>Priorité</th><th>Distance</th><th>D+</th><th>Visé</th><th>Réalisé</th><th>Statut</th></tr>${R.map(ligne).join('')}</table></div>`}</div>`; }).join('');
+  const periodes=(S.allures&&S.allures.periodes||[]).filter(p=>toutes||(S.data.phases||[]).some(f=>f.id===p.id)).slice().sort((a,b)=>String(b.debut).localeCompare(String(a.debut)));
+  const reels=jeux.flatMap(j=>j.data.calendrier.evenements.filter(isReal)), plieP=fold.has('prepas'), jma={day:'numeric',month:'short',year:'numeric'};
+  const prepas=`<div class="card fam ${plieP?'folded':''}"><h3><button class="fold" data-fold="prepas">${plieP?'▸':'▾'}</button>Préparations <span class="tag">${periodes.length}</span></h3>${plieP?'':periodes.map(p=>{ const ev=reels.filter(e=>e.phase===p.id); return `<div style="border-left:4px solid ${p.couleur};padding:6px 12px;margin-bottom:10px"><b>${esc(p.nom)}</b> <span class="muted small">${fdate(p.debut,jma)} → ${p.fin?fdate(p.fin,jma):'aujourd\'hui'}</span><div class="small">${esc(p.objectif||'')}</div><div class="small muted">${ev.length} séances réalisées · ${nf(ev.reduce((a,e)=>a+(e.realise.distance_km||0),0))} km · ${nf(ev.reduce((a,e)=>a+(e.realise.denivele_pos_m||0),0))} m D+ · ${hhmm(ev.reduce((a,e)=>a+(e.realise.duree_s||0),0))}</div></div>`; }).join('')||'<p class="small muted">Aucune.</p>'}</div>`;
+  main.innerHTML=`<div class="top"><div><h2>Objectifs</h2><div class="hint">Les plus récents en haut ; clic sur une ligne pour le détail</div></div><button class="btn primary" id="onew">+ Nouvel objectif</button></div>
+    <div class="row" style="margin-bottom:12px">${filtreSaisons('osa',toutes)}
+    <input type="search" id="oq" placeholder="Filtrer…" value="${esc(F.q)}"><select id="osp"><option value="">Tous les sports</option>${sports.map(x=>`<option value="${esc(x)}" ${F.sport===x?'selected':''}>${esc(x==='-'?'Sport non renseigné':x)}</option>`).join('')}</select>
+    ${seg('ost',F.statut,[['','Tous'],['a_venir','À venir'],['realisee','Réalisés'],['sans','Sans résultat']])}
+    ${seg('opr',F.prio,[['','Toutes priorités'],['Principal','Principal'],['Secondaire','Secondaire'],['-','Sans']])}
+    <select id="odi"><option value="">Toutes les distances</option>${Object.entries(DISTANCES).map(([k,v])=>`<option value="${k}" ${F.dist===k?'selected':''}>${v[0]}</option>`).join('')}</select>
+    <button class="btn" id="ofold">${annees.length&&annees.every(a=>fold.has(a))?'Tout déplier':'Tout replier'}</button><button class="btn" id="oexp">Exporter (JSON)</button></div>
+    ${S.objForm?formulaireObjectif(sportList(S.data)):''}
+    <p class="small muted" style="margin:0 0 8px">${L.length} objectif(s)${L.length!==tout.length?' sur '+tout.length:''}</p>
+    ${cartes||'<div class="card"><p class="muted">Aucun objectif ne correspond.</p></div>'}${prepas}`;
+  const rer=()=>vGoals(main), plier=()=>{ store.set('nolio_obj_fold',[...fold]); rer(); };
+  const ouvrir=(id,v)=>{ S.objForm={id, v}; rer(); const f=$('#oform'); f.scrollIntoView({block:'start'}); window.scrollBy(0,-70); };
+  const tous=(sel,fn)=>main.querySelectorAll(sel).forEach(fn);
+  $('#onew').onclick=()=>ouvrir(null,{...FORM_VIDE});
+  tous('#osa button',b=>b.onclick=()=>{ const a=b.dataset.a; S.objAll=!a; if(a&&a!==annee()) changeSaison(a,'#/objectifs'); else rer(); });
+  $('#oq').oninput=e=>{ F.q=e.target.value; const pos=e.target.selectionStart; rer(); const n=$('#oq'); n.focus(); n.setSelectionRange(pos,pos); };
+  $('#osp').onchange=e=>{ F.sport=e.target.value; rer(); };
+  $('#odi').onchange=e=>{ F.dist=e.target.value; rer(); };
+  tous('#ost button',b=>b.onclick=()=>{ F.statut=b.dataset.v; rer(); });
+  tous('#opr button',b=>b.onclick=()=>{ F.prio=b.dataset.v; rer(); });
+  $('#ofold').onclick=()=>{ const t=annees.every(a=>fold.has(a)); annees.forEach(a=>t?fold.delete(a):fold.add(a)); plier(); };
+  tous('[data-fold]',b=>b.onclick=()=>{ const k=b.dataset.fold; fold.has(k)?fold.delete(k):fold.add(k); plier(); });
+  tous('tr[data-open]',tr=>tr.onclick=ev=>{ if(ev.target.closest('a,button')) return; S.objOpen=S.objOpen===tr.dataset.open?'':tr.dataset.open; rer(); });
+  tous('[data-go-saison]',a=>a.onclick=ev=>{ ev.preventDefault(); changeSaison(a.dataset.goSaison,'#/evt/'+encodeURIComponent(a.dataset.goId)); });
+  $('#oexp').onclick=()=>download('objectifs.json',{genere_le:new Date().toISOString(), objectifs:L.map(x=>({date:x.date, nom:x.nom, sport:x.sport, priorite:x.priorite, lieu:x.lieu, statut:x.statut, origine:x.origine, prevu:x.prevu, resultat:x.resultat}))});
+  tous('[data-modif]',b=>b.onclick=()=>{ const o=objectifsSaisis().find(x=>x.id===b.dataset.modif); if(o) ouvrir(o.id,formulaireDe(o)); });
+  tous('[data-completer]',b=>b.onclick=()=>{ const x=tout.find(y=>y.key===b.dataset.completer); if(x) ouvrir(null,{...FORM_VIDE, nom:x.nom, date:x.date, sport:''}); });
+  tous('[data-suppr]',b=>b.onclick=()=>{ const o=objectifsSaisis().find(x=>x.id===b.dataset.suppr); if(!o||!confirm(`Supprimer l'objectif « ${o.nom} »${o.resultat?' et son résultat':''} ?`)) return; S.objForm=null; enregistrerObjectifs(objectifsSaisis().filter(x=>x.id!==o.id)); });
+  if(S.objForm){
+    tous('[data-champ]',c=>{ c.oninput=()=>{ S.objForm.v[c.dataset.champ]=c.value; }; if(c.dataset.champ==='date') c.onchange=()=>{ S.objForm.v.date=c.value; rer(); }; });
+    $('#onon').onclick=()=>{ S.objForm=null; rer(); };
+    $('#ook').onclick=()=>{ let o; try{ o=lireFormulaire(S.objForm.v); }catch(e){ S.objForm.erreur=e.message; rer(); return; }
+      o.id=S.objForm.id||'obj-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      S.objForm=null; S.objOpen='s|'+o.id; fold.delete(o.date.slice(0,4)); store.set('nolio_obj_fold',[...fold]);
+      if(S.objAll===false&&o.date.slice(0,4)!==annee()) S.objAll=true;
+      enregistrerObjectifs(objectifsSaisis().filter(x=>x.id!==o.id).concat([o])); };
+  }
 }
 
 /* ===================== Vue : Santé ===================== */
@@ -1380,16 +1518,18 @@ function vPaces(main){
 function pageAllures(main, data, P){
   const modif=paramsModified(), origine=defaultSpecifics(copie(data.parametres));
   const actuel=S.allures&&S.allures.actuel;
-  const R=actuel? paramsForPeriod(P,actuel) : P; // valeurs affichées : références actuelles
+  const vue=S.paceView||'periode', choisie=vue==='periode'||vue==='actuel'? null : periodById(vue);
+  const ref=choisie||actuel, R=ref? paramsForPeriod(P,ref) : P; // valeurs affichées : période choisie, sinon références actuelles
   const allV=(data.catalogue.familles||[]).flatMap(f=>f.variantes.map(v=>({...v,fam:f.nom})));
   const V=allV.find(v=>v.id===S.paceVar)||allV[0];
-  const apercu=()=>{ const k=S.params; S.params=R; try{ return V?`<div style="margin-top:12px">${profileSVG(V.structure)}</div><div style="margin-top:10px">${renderStruct(V.structure)}</div>`:''; } finally { S.params=k; } };
+  const apercu=()=>{ const k=S.params; S.params=R; S._ownView=!choisie; try{ return V?`<div style="margin-top:12px">${profileSVG(V.structure)}</div><div style="margin-top:10px">${renderStruct(V.structure)}</div>`:''; } finally { S.params=k; S._ownView=true; } };
   const o=(v)=>modif? `<td class="mono small muted">${v||''}</td>` : '';
   const th=modif? '<th>D\'origine</th>' : '';
   main.innerHTML=`<div class="top"><div><h2>Paramètres</h2><div class="hint">Vos saisons et périodes de préparation, puis les zones et allures communes à toutes.</div></div>
     ${modif?`<div class="row"><span class="badge">Zones modifiées (enregistré ${lieu()})</span><button class="btn" id="reset">Annuler mes modifications des zones</button></div>`:''}</div>
   ${sectionSaisons()}
-  <h3 style="margin:18px 0 4px">Zones et allures spécifiques</h3><p class="small muted" style="margin:0 0 10px">Les allures et fréquences affichées ici correspondent aux références actuelles (VMA ${nf(R.reference.vma_kmh,1)} km/h, FC max ${esc(R.reference.fc_max_bpm)} bpm). La VMA, la FC max et l'objectif marathon se règlent par période, ci-dessus ; une séance hors période garde les références relevées pour son année.</p>
+  <h3 class="titre-section">Zones et allures spécifiques</h3><p class="small muted" style="margin:0 0 10px">Les allures et fréquences affichées ci-dessous correspondent ${choisie?`à la période <b>${esc(libellePeriode(choisie))}</b>`:'aux références actuelles'} (VMA ${nf(R.reference.vma_kmh,1)} km/h, FC max ${esc(R.reference.fc_max_bpm)} bpm). Les pourcentages sont communs à toutes les périodes ; la VMA, la FC max et l'objectif marathon se règlent par période, ci-dessus.</p>
+  ${paceViewSelect(null,true)}
   <div class="card"><h3>Zones d'allure (% VMA)</h3><div class="scroll"><table class="t edit"><tr><th>Zone</th><th>Nom</th><th>% VMA bas</th><th>% VMA haut</th><th>Allure</th><th>Vitesse</th>${th}</tr>
       ${P.zones_allure.map((z,i)=>{ const r=zonePace(z.id,R), z0=(origine.zones_allure||[]).find(x=>x.id===z.id); return `<tr><td><div class="zonecell"><span class="sw" style="background:${z.couleur}"></span><b>${z.id}</b></div></td><td><input type="text" data-zn="${i}" value="${esc(z.nom)}" style="width:190px"></td><td><input type="number" data-zl="${i}" value="${z.pct_vma[0]}"></td><td><input type="number" data-zh="${i}" value="${z.pct_vma[1]}"></td><td class="mono"><b>${r.lente} → ${r.rapide}</b> /km</td><td class="mono">${nf(r.lo,1)}–${nf(r.hi,1)} km/h</td>${o(z0&&z0.pct_vma.join('–')+' %')}</tr>`; }).join('')}</table></div></div>
   <div class="grid g2">
@@ -1477,7 +1617,7 @@ function sectionSaisons(){
   const prochaine=Math.max(...SAISONS.map(x=>Number(x.annee)))+1;
   return `<h3 class="titre-section">Saisons et préparations</h3>
     <p class="small muted" style="margin:0 0 10px">Définissez les dates de chaque saison et ses périodes de préparation : objectif, objectif marathon, VMA et FC max. Chaque séance prend les allures de la période qui contient sa date ; la période sans date de fin court jusqu'à aujourd'hui.</p>
-    <div class="row" style="margin-bottom:12px">${paceViewSelect(null)}<span class="spacer"></span><label class="small muted">Nouvelle saison <input type="number" id="nsan" value="${prochaine}" style="width:84px"></label><button class="btn" id="nsok">+ Ajouter la saison</button><button class="btn" id="alexp">Exporter allures.json</button></div>
+    <div class="row" style="margin-bottom:12px"><span class="spacer"></span><label class="small muted">Nouvelle saison <input type="number" id="nsan" value="${prochaine}" style="width:84px"></label><button class="btn" id="nsok">+ Ajouter la saison</button><button class="btn" id="alexp">Exporter allures.json</button></div>
     ${cartes}${orphelines.length?`<div class="card saisonc"><div class="row tete"><h3>Hors des saisons</h3></div>${table(orphelines.map(p=>ligne(p,String(p.saison),datesSaison(p.saison))).join(''))}</div>`:''}
     ${retirees?`<p class="small">${lien('data-restaurer','1',`Rétablir ${retirees} période(s) supprimée(s)`)}</p>`:''}
     ${courbeAllures(L)}`;
