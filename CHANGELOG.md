@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## [0.5.1] - 2026-12-04
+
+### Ajouté
+- Documentation seule : feuille de route (`docs/ROADMAP.md`) et conception de la bibliothèque de séances
+  (`docs/BIBLIOTHEQUE.md`).
+
 ## [0.5.0] - 2026-12-04
 
 ### Modifié

@@ -14,7 +14,8 @@
 | `tools/` | Lanceur local pour Mac |
 | `docs/` | Documentation d'usage de l'interface (`LISEZMOI.txt`) |
 
-L'installation est décrite dans `docs/INSTALL.md`. La version courante est dans `VERSION`, l'historique dans `CHANGELOG.md`.
+La feuille de route est dans `docs/ROADMAP.md`, la conception de la bibliothèque de séances dans
+`docs/BIBLIOTHEQUE.md`. L'installation est décrite dans `docs/INSTALL.md`. La version courante est dans `VERSION`, l'historique dans `CHANGELOG.md`.
 
 ## Pile technique
 
