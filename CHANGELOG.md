@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## [0.7.3] - 2026-12-04
+
+### Modifié
+- Feuille de route : maquettage et validation de l'ergonomie avant l'interface de planification ; les choix
+  d'ergonomie délicats sont soumis avant développement. Documentation seule.
+
 ## [0.7.2] - 2026-12-04
 
 ### Ajouté

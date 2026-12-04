@@ -20,6 +20,10 @@ La conception de la bibliothèque de séances est détaillée dans [BIBLIOTHEQUE
 - **Santé et IA** : consentement, données minimales et pseudonymisées, plafond de coût, garde-fous de
   progression, chaque proposition validée par le coureur.
 
+## Méthode
+- Les choix d'ergonomie délicats sont soumis avant d'être développés.
+- L'interface de planification commence par une étape de maquettage, validée avant tout développement.
+
 ## Phases
 
 | Phase | Version | Contenu | Terminée quand |
@@ -28,7 +32,7 @@ La conception de la bibliothèque de séances est détaillée dans [BIBLIOTHEQUE
 | 1. Données et API | 0.7 | Modèle relationnel (modèle et versions, séance planifiée, réalisée, objectifs, périodes, métriques, origine) ; 7 zones communes et réglages par coureur ; moteur de calcul des allures en PHP ; conversion du catalogue en brouillons ; migration ; API PHP | L'interface actuelle fonctionne sur les nouvelles tables et le moteur donne les mêmes résultats que l'actuel |
 | 2. Imports par fichier | 0.8 | FIT d'abord, puis exports Nolio et Garmin (tours, RPE, dénivelé) ; doublons ; rapprochement prévu / réalisé | Un nouveau compte s'initialise seul |
 | 3a. Nouvelle interface et bibliothèque | 0.9 | Application monopage ; revue et validation des modèles convertis ; création et édition ; estimation du RPE d'après l'historique | La bibliothèque est validée et utilisable |
-| 3b. Planification | 1.0 | Semaine et mois, ajout depuis le calendrier, ajustement d'une séance, allures figées et recalcul proposé, versions de modèle, charge ; reprise des écrans restants | Une préparation complète se planifie sans Nolio |
+| 3b. Planification | 1.0 | Maquettage de l'interface et validation de l'ergonomie avant développement ; semaine et mois, ajout depuis le calendrier, ajustement d'une séance, allures figées et recalcul proposé, versions de modèle, charge ; reprise des écrans restants | Une préparation complète se planifie sans Nolio |
 | 4. Partage | 1.1 | Catalogue commun de modèles en cibles relatives | Un second coureur réutilise une séance à ses allures |
 | 5. API externes | 1.2 | Nolio, puis Garmin si accepté (cibles selon le modèle) ; jetons chiffrés, tâches planifiées | Synchronisation sans doublon |
 | 6. Assistance IA | 1.3 | Création de modèle aidée, au format de la bibliothèque ; propositions selon charge, sommeil et objectif | Chaque proposition est expliquée et validée |
