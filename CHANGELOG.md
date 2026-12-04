@@ -1,0 +1,38 @@
+# Journal des modifications
+
+## [0.1.0] - 2026-12-04
+
+### Modifié
+- Seuls les fichiers utilisés par l'interface restent dans `www/`.
+- Extractions brutes et `organisation_catalogue.json` déplacés dans `private/data-brut/`.
+- `LISEZMOI.txt` déplacé dans `docs/` et mis à jour.
+- `Lancer_interface.command` déplacé dans `tools/` ; il sert désormais `www/`.
+
+### Ajouté
+- `README.md`, `CHANGELOG.md`, `VERSION`, `.gitignore`.
+- Profil PHP 8.4 et service Web `sport-ruemoll-prod` dans Web Station (PHP 8.4.28 vérifié à l'exécution) ;
+  le portail `sport.ruemoll.com` quitte le conteneur PHP 8.5.9 `sport`.
+- Certificat Let's Encrypt `sport.ruemoll.com` (échéance le 2027-03-04).
+- `www/.user.ini` : fuseau horaire `Europe/Paris`.
+- Socle base de données : schéma SQL, modèle de configuration, connexion PDO (`_include/`),
+  contrôle `www/api/sante.php`, `docs/INSTALL.md`.
+- Comptes utilisateurs : connexion, déconnexion, premier administrateur (clé `config/installation.cle`),
+  gestion des comptes par l'administrateur, changement de mot de passe ; jeton CSRF, limitation des
+  essais, expiration après 2 h d'inactivité, HTTPS forcé et HSTS sur les pages PHP.
+- Page « Mes données » : import des archives de saison, allures et itinéraires (contrôle du format,
+  remplacement sur demande), renommage, suppression, téléchargement ; données cloisonnées par compte.
+- Prénom et nom séparés (`sql/002_prenom.sql`), modifiables dans « Mon compte ».
+- Pages de comptes alignées sur le style de l'interface (menu latéral, cartes, thème clair/sombre).
+- Correction : erreur 500 à l'import des gros fichiers (limite MariaDB de 1 Mo par envoi) ; données
+  enregistrées compressées (`sql/003_donnees_compressees.sql`), refus de la base signalé à l'écran.
+- Interface branchée sur la base (`api/donnees.php`) : connexion obligatoire, saisons et libellés du
+  compte, accès à « Mes données », « Mon compte » et à la déconnexion depuis le menu. L'ouverture
+  locale à partir de fichiers reste possible.
+- Interface rendue générique : prénom du compte au lieu d'un prénom codé en dur, références
+  personnelles retirées ; réglages du navigateur séparés par compte.
+- Les fichiers de données quittent `www/` : plus aucune donnée d'entraînement n'est servie sans
+  connexion.
+
+### Dépôt
+- Données personnelles tenues hors du dépôt : `private/`, archives, `www/saisons.js` (modèle
+  `www/saisons.sample.js` ajouté) ; `docs/LISEZMOI.txt` rendu générique.

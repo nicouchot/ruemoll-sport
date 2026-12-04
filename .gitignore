@@ -1,0 +1,23 @@
+# Claude Code
+.claude/
+CLAUDE.md
+
+# Hors dépôt : fichiers privés, configuration et secrets
+private/
+config.php
+config/installation.cle
+
+# Données personnelles d'entraînement et de santé
+www/nolio_*
+www/allures.json
+www/allures.js
+www/itineraires.json
+www/itineraires.js
+www/saisons.js
+
+# Système et outils
+.DS_Store
+._*
+@eaDir/
+*.log
+/vendor/
