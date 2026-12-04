@@ -1,5 +1,25 @@
 # Journal des modifications
 
+## [0.4.0] - 2026-12-04
+
+### Modifié
+- « Paramètres » s'ouvre sur une section « Saisons et préparations » : une carte par saison, la plus récente
+  en haut, avec ses dates et ses périodes de préparation, les plus récentes en haut, en colonnes alignées.
+- Les phases de saison et les périodes d'allures sont réunies en une seule « période de préparation »
+  (nom, objectif, dates, objectif marathon, VMA, FC max, couleur). Quand leurs dates différaient, celles de
+  la phase sont retenues : des séances peuvent donc sortir d'une préparation ou en changer.
+- La colonne « Allure marathon » devient « Objectif marathon ».
+- La ligne « Actuel » disparaît : les allures actuelles sont celles de la période la plus récente commencée.
+- « Hors phase » devient « Hors préparation ».
+
+### Ajouté
+- Création d'une saison (année civile) et modification des dates de chaque saison ; les séances restées hors
+  dates sont conservées et comptées.
+- Création, modification, suppression et rétablissement des périodes. Les chevauchements sont refusés ;
+  les trous sont permis. Un changement de dates annonce le nombre de séances qui changent de période.
+- Date de fin facultative : la période sans fin affiche « aujourd'hui » ; en créer une nouvelle la termine la veille.
+- Réglages `nolio_saisons` et `nolio_periodes_retirees`. Les saisies sont conservées lors d'un réimport d'archive.
+
 ## [0.3.0] - 2026-12-04
 
 ### Modifié

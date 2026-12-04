@@ -32,7 +32,9 @@ allures et itinéraires ; un import direct depuis Nolio reste à étudier.
 
 Bandeau commun (`assets/bandeau.css` et `.js`) à `index.html` et aux pages PHP ; la liste des écrans est
 reprise dans `Web::ECRANS` pour l'accès rapide depuis les pages de comptes. Les zones et allures spécifiques
-sont communes à toutes les saisons ; les références (VMA, FC max, allure marathon) dépendent de la période.
+sont communes à toutes les saisons ; les références (VMA, FC max, objectif marathon) dépendent de la période
+de préparation. Saisons (années civiles) et périodes se gèrent dans « Paramètres » ; les saisies sont
+enregistrées à part des archives importées et priment sur elles.
 
 ## Réglages et saisies
 

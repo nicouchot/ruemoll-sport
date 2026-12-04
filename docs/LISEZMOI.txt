@@ -55,8 +55,8 @@ Pour ajouter une saison : déposer nolio_AAAA_archive.json et .js dans le dossie
 
 Les vues
 --------
-- Tableau de bord : volumes hebdomadaires réalisé / prévu, charge, sports, temps par zone, sensations (filtre par phase).
-- Calendrier : mois par mois, phases colorées, prévu (pointillés) / réalisé (plein), compétitions, notes, questionnaires, métriques.
+- Tableau de bord : volumes hebdomadaires réalisé / prévu, charge, sports, temps par zone, sensations (filtre par préparation).
+- Calendrier : mois par mois, préparations colorées, prévu (pointillés) / réalisé (plein), compétitions, notes, questionnaires, métriques.
 - Fiche séance : prévu et réalisé côte à côte, structure avec allures calculées, consignes, zones, tours, ressentis, échanges.
 - Catalogue : une ligne par séance type, regroupées par catégorie (repliables ▾ / ▸, « Tout replier ») ; clic sur une ligne
   pour le détail (structure, allures, exercices, consignes, dates) ; filtres saison / toutes saisons, texte, catégorie,
@@ -71,15 +71,22 @@ Les vues
   La fiche séance affiche l'itinéraire et l'entraînement Garmin quand la feuille en donne un.
 - Durée / distance : quand une séance est construite en distance (ou en durée), l'autre valeur est estimée d'après
   les allures prévues et affichée avec « ~ » ; un « ⚠ » signale un écart entre durée/distance annoncées et structure.
-- Objectifs : phases clés, courses avec résultats et questionnaires post-course, objectifs à venir.
-- Métriques santé : FC repos, sommeil, poids, Body Battery… (courbe + moyennes par mois et par phase).
+- Objectifs : préparations, courses avec résultats et questionnaires post-course, objectifs à venir.
+- Métriques santé : FC repos, sommeil, poids, Body Battery… (courbe + moyennes par mois et par préparation).
 - Recherche : texte libre dans consignes, commentaires, échanges, notes et réponses aux questionnaires.
-- Historique des allures (haut de « Paramètres », fichier allures.json / allures.js) : une ligne par période
-  de préparation + « Actuel » (VMA, FC max, allure marathon cible, zones Z2/Z4/Z6, source), modifiables, avec courbe
-  AM / VMA. Chaque séance prend les allures de SA période. Le sélecteur « Allures affichées » (fiche séance, catalogue,
-  cet onglet) permet de revoir une séance avec les allures actuelles ou celles d'une autre période.
+- Saisons et préparations (haut de « Paramètres ») : une carte par saison (année civile), la plus récente en haut.
+  Les dates de la saison sont modifiables dans l'année ; les séances restées hors dates sont conservées et comptées.
+  « Ajouter la saison » en crée une vide ; elle se supprime ici, les saisons importées par « Mes données ».
+  Chaque période de préparation a un nom, un objectif, des dates, un objectif marathon, une VMA, une FC max et une
+  couleur. Sans date de fin, elle affiche « aujourd'hui » ; en créer une nouvelle la termine la veille. Les
+  chevauchements sont refusés, les trous permis. Supprimer une période ne supprime aucune séance, et une période
+  issue d'une archive peut être rétablie. Les allures actuelles sont celles de la période la plus récente
+  commencée. Chaque séance prend les allures de la période qui contient sa date ; le sélecteur « Allures affichées »
+  permet de la revoir avec d'autres. Courbe VMA / objectif marathon sous la liste.
   Nolio ne garde pas d'historique des zones : valeurs relevées dans les séances Nolio, ou déduites de l'AM cible (Excel).
-  Bouton « Exporter allures.json » pour conserver les modifications (sinon enregistrées dans le navigateur).
+  Les saisies sont enregistrées dans le compte (en local, dans le navigateur ; « Exporter allures.json » pour les
+  conserver) sous les clés nolio_saisons, nolio_allures_edit, nolio_periodes_ajout et nolio_periodes_retirees ;
+  elles priment sur les archives, même après un réimport.
 - Séances issues d'une feuille de calcul, au format Nolio : cibles proches de l'allure marathon en
   « AM ± s » (écart ≤ 25 s/km), les autres en zones Z1–Z7 d'après la VMA de la période ; chaque cible garde l'allure
   de la feuille (affichée avec les allures de l'époque, et utilisée pour les estimations ~). Titres : allures en dur
@@ -100,10 +107,8 @@ Les vues
   Allures fixes converties en zone, cibles RPE signalées (inchangées). La séance créée apparaît dans le calendrier (⧉,
   pointillés) et dans le menu « Séances planifiées » (liste, suppression, export / import JSON). Elle est enregistrée
   dans ce navigateur : exporter pour la conserver. Une date sans saison chargée (ex. 2027) n'apparaît que dans la liste.
-- Périodes futures : « + Ajouter une période » en bas du tableau d'historique des allures (nom, dates, VMA, FC max,
-  allure marathon cible ; vide = valeurs actuelles), incluses dans l'export allures.json.
 - Zones et allures spécifiques (bas de « Paramètres ») : % des zones, allures spécifiques (AM, AM+5,
-  à ajouter : AS10, AS21…), communes à toutes les saisons. La VMA, la FC max et l'allure marathon se règlent
+  à ajouter : AS10, AS21…), communes à toutes les saisons. La VMA, la FC max et l'objectif marathon se règlent
   par période ; une séance hors période garde les références de l'archive de son année.
   Tout l'affichage se recalcule. Export et import des zones en JSON.
   En ouverture locale, « Ouvrir un autre fichier » permet de charger une autre saison au même format.
