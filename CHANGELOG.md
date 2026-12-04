@@ -1,5 +1,15 @@
 # Journal des modifications
 
+## [0.7.1] - 2026-12-04
+
+### Sécurité
+- L'accueil est servi par `index.php`, qui redirige HTTP vers HTTPS (301) et envoie HSTS ; auparavant le
+  fichier statique répondait aussi en clair.
+
+### Modifié
+- `www/index.html` devient `www/interface.html` : l'adresse `/index.html` n'existe plus, et l'ouverture locale
+  se fait sur `interface.html`.
+
 ## [0.7.0] - 2026-12-04
 
 Début de la phase 1. Aucun changement visible : l'interface lit toujours les archives.

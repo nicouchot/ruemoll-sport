@@ -303,7 +303,7 @@ function stackBar(obj, colorFn, total){
 /* Chargement automatique, dans l'ordre :
    (saisons listées dans saisons.js ; pour chaque saison :)
    1. <fichier>.json via le serveur local (lanceur) ;
-   2. <fichier>.js posé à côté de index.html (fonctionne en double-clic, sans serveur) ;
+   2. <fichier>.js posé à côté de interface.html (fonctionne en double-clic, sans serveur) ;
    3. dernier fichier ouvert dans ce navigateur (mémorisé) ;
    4. sinon, sélection manuelle. */
 let DATA_JS = DATA_FILE.replace(/\.json$/,'.js');
@@ -1355,7 +1355,7 @@ function pageAllures(main, data, P){
   <div class="card"><h3>Exporter / importer</h3><div class="row">
     <button class="btn primary" id="ex1">Exporter les zones et allures (JSON)</button>
     <label class="btn">Importer des zones…<input type="file" id="imp" accept=".json" style="display:none"></label>
-    ${MOI?'':`<button class="btn" id="ex3">Archive complète avec ces zones</button><button class="btn" id="ex4" data-tip="Fichier à placer à côté de index.html : l'interface le charge directement au double-clic, sans serveur">Archive en .js (ouverture directe)</button>`}</div></div>`;
+    ${MOI?'':`<button class="btn" id="ex3">Archive complète avec ces zones</button><button class="btn" id="ex4" data-tip="Fichier à placer à côté de interface.html : l'interface le charge directement au double-clic, sans serveur">Archive en .js (ouverture directe)</button>`}</div></div>`;
   const retirees=new Set((store.get(ZONES_KEY)||{}).retirees||[]);
   const redessiner=()=>{ rafraichirParametres(); vPaces(main); renderSideBadge(); };
   const upd=()=>{ P.allures_specifiques.forEach(a=>retirees.delete(a.id)); store.set(ZONES_KEY,{zones_allure:P.zones_allure, zones_fc:P.zones_fc, allures_specifiques:P.allures_specifiques, retirees:[...retirees]}); redessiner(); };

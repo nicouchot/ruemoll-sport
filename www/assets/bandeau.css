@@ -1,4 +1,4 @@
-/* Bandeau commun à l'interface (index.html) et aux pages de comptes : titre et deux onglets avec menu. */
+/* Bandeau commun à l'interface (interface.html) et aux pages de comptes : titre et deux onglets avec menu. */
 :root { --barre: 54px; }
 .barre { position: sticky; top: 0; z-index: 50; height: var(--barre); display: flex; align-items: stretch; gap: 16px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
 .barre .marque { align-self: center; margin-right: auto; font-size: 16px; font-weight: 700; letter-spacing: .2px; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

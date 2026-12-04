@@ -33,7 +33,7 @@ Les allures sont fixées **à la planification**, d'après la configuration d'al
 
 ## Conséquences pour l'architecture
 - Un seul moteur de calcul, en PHP, avec un aperçu par l'API : l'interface ne recalcule pas de son côté. Il reprend
-  la logique actuelle de `index.html` et doit être vérifié sur l'ensemble du catalogue avant remplacement.
+  la logique actuelle de `assets/app.js` et doit être vérifié sur l'ensemble du catalogue avant remplacement.
 - La séance planifiée conserve les références utilisées : elle reste lisible si la période est modifiée ou supprimée.
 - Une séance envoyée puis recalculée doit être renvoyée.
 - Appliquer une nouvelle version à une séance ajustée demande une confirmation, les ajustements étant remplacés.

@@ -7,7 +7,8 @@ dans le compte ; seul le fonctionnement en ouverture locale garde les réglages 
 Contenu du dossier
 ------------------
 Racine web (www/) :
-- index.html                      : l'interface (un seul fichier, sans dépendance internet)
+- index.php                       : accueil du site (HTTPS), qui sert interface.html
+- interface.html                  : l'interface (sans dépendance internet)
 - assets/app.js, securite.js       : code de l'interface et protections
 - api/, pages .php                : comptes, import et lecture des données depuis la base
 - saisons.sample.js               : modèle de liste des saisons pour l'ouverture locale
@@ -27,25 +28,25 @@ Fichiers
 --------
 Formats : nolio_AAAA_archive.json (données d'une saison), allures.json (historique des allures),
 itineraires.json (parcours). En ouverture locale, leurs versions .js et saisons.js peuvent être posées
-à côté d'index.html.
+à côté d'interface.html.
 
 Ouverture locale (sans serveur PHP)
 -----------------------------------
-Le plus simple : double-clique sur index.html (les fichiers index.html et nolio_2026_archive.js
+Le plus simple : double-clique sur interface.html (les fichiers interface.html et nolio_2026_archive.js
 doivent être dans le même dossier, avec le dossier assets). L'archive se charge automatiquement, sans serveur.
 
 L'interface cherche les données dans cet ordre :
   1. nolio_2026_archive.json, si elle est ouverte via le lanceur (serveur local) ;
-  2. nolio_2026_archive.js, posé à côté de index.html (ouverture directe en double-clic) ;
+  2. nolio_2026_archive.js, posé à côté de interface.html (ouverture directe en double-clic) ;
   3. le dernier fichier ouvert à la main dans ce navigateur (il est mémorisé) ;
   4. sinon, elle propose de choisir ou glisser le fichier.
 
 Lanceur (optionnel) : « Lancer_interface.command » démarre un serveur local et ouvre
-http://localhost:8765/index.html. Première fois : chmod +x "Lancer_interface.command" dans le Terminal
+http://localhost:8765/interface.html. Première fois : chmod +x "Lancer_interface.command" dans le Terminal
 (si macOS bloque : clic droit > Ouvrir).
 
 Nouvelle saison (ouverture locale) : dans « Paramètres », le bouton « Archive en .js (ouverture directe) »
-produit le fichier .js à placer à côté de index.html.
+produit le fichier .js à placer à côté de interface.html.
 
 Saisons
 -------

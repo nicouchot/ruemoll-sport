@@ -20,7 +20,7 @@ echo "== Tests de l'interface"
 JSC=/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc
 "$JSC" tests/stubs.js www/assets/securite.js tests/securite.js
 echo "== Aucun code dans les pages"
-if grep -nE '(<[a-z][^>]*[[:space:]]on[a-z]+=|javascript:)' www/index.html www/assets/app.js _include/Web.class.php; then
+if grep -nE '(<[a-z][^>]*[[:space:]]on[a-z]+=|javascript:)' www/interface.html www/assets/app.js _include/Web.class.php; then
   echo "Gestionnaire en ligne ou lien javascript: interdit par la politique de contenu."; exit 1
 fi
 echo "Tout est conforme."

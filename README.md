@@ -6,7 +6,7 @@
 
 | Dossier | Contenu |
 |---|---|
-| `www/` | Racine web : interface (`index.html`), pages de comptes et `api/` ; aucune donnée |
+| `www/` | Racine web : accueil (`index.php`) et interface (`interface.html`), pages de comptes et `api/` ; aucune donnée |
 | `_include/` | Classes PHP |
 | `config/` | Configuration locale (`config.php`, hors Git) et son modèle |
 | `sql/` | Création de la base et schéma |
@@ -32,7 +32,7 @@ allures et itinéraires ; un import direct depuis Nolio reste à étudier.
 
 ## Interface
 
-Bandeau commun (`assets/bandeau.css` et `.js`) à `index.html` et aux pages PHP ; la liste des écrans est
+Bandeau commun (`assets/bandeau.css` et `.js`) à `interface.html` et aux pages PHP ; la liste des écrans est
 reprise dans `Web::ECRANS` pour l'accès rapide depuis les pages de comptes. Les zones et allures spécifiques
 sont communes à toutes les saisons ; les références (VMA, FC max, objectif marathon) dépendent de la période
 de préparation. Saisons (années civiles) et périodes se gèrent dans « Paramètres » ; les saisies sont
@@ -53,4 +53,4 @@ la dernière écriture d'un réglage l'emporte.
 
 Les données d'entraînement et de santé sont en base et ne sont pas versionnées. Elles s'importent par
 « Mes données ». En ouverture locale sans serveur PHP, l'interface demande de choisir une archive
-(ou charge les fichiers décrits dans `docs/LISEZMOI.txt` s'ils sont posés à côté d'`index.html`).
+(ou charge les fichiers décrits dans `docs/LISEZMOI.txt` s'ils sont posés à côté d'`interface.html`).

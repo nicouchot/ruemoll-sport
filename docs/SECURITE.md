@@ -1,7 +1,7 @@
 # Sécurité de l'application
 
 ## Interface
-- Politique de contenu dans `index.html` : seuls les fichiers de script du site s'exécutent. Aucun code dans
+- Politique de contenu dans `interface.html` : seuls les fichiers de script du site s'exécutent. Aucun code dans
   les attributs (`onclick=`, liens `javascript:`) : `tools/verifier.sh` le contrôle.
 - Toute donnée venue d'ailleurs passe par `nettoyer()` (`assets/securite.js`) : balises neutralisées, adresses
   limitées à http(s), couleurs et identifiants contrôlés. Un nouveau point d'entrée de données doit l'appeler.

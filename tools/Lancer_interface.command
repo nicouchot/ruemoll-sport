@@ -8,7 +8,7 @@ if ! command -v python3 >/dev/null 2>&1; then
   read -r -p "Appuie sur Entrée pour fermer…"
   exit 1
 fi
-echo "Interface disponible sur http://localhost:$PORT/index.html"
+echo "Interface disponible sur http://localhost:$PORT/interface.html"
 echo "Ferme cette fenêtre pour arrêter le serveur."
-( sleep 1 && open "http://localhost:$PORT/index.html" ) &
+( sleep 1 && open "http://localhost:$PORT/interface.html" ) &
 python3 -m http.server "$PORT" --bind 127.0.0.1

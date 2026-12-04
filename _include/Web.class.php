@@ -9,7 +9,7 @@ final class Web
 {
     public const NOM = 'Carnet d\'entraînement';
 
-    /** Écrans de l'interface, repris de ROUTES dans index.html pour l'accès rapide depuis le bandeau. */
+    /** Écrans de l'interface, repris de ROUTES dans assets/app.js pour l'accès rapide depuis le bandeau. */
     private const ECRANS = [
         'tableau' => ['◧', 'Tableau de bord'],
         'calendrier' => ['▦', 'Calendrier'],
@@ -26,17 +26,11 @@ final class Web
     {
         ini_set('display_errors', '0');
         $local = PHP_SAPI === 'cli-server';
-        if (!$local && (($_SERVER['HTTPS'] ?? '') === '' || $_SERVER['HTTPS'] === 'off')) {
-            header('Location: https://' . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'], true, 301);
-            exit;
-        }
+        self::imposerHttps();
         header("Content-Security-Policy: default-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
         header('X-Content-Type-Options: nosniff');
         header('Referrer-Policy: same-origin');
         header('Cache-Control: no-store');
-        if (!$local) {
-            header('Strict-Transport-Security: max-age=15552000');
-        }
         session_name('ruemoll_sport');
         session_set_cookie_params([
             'path' => '/',
@@ -46,6 +40,19 @@ final class Web
         ]);
         ini_set('session.use_strict_mode', '1');
         session_start();
+    }
+
+    /** Redirige vers HTTPS, puis demande au navigateur de s'y tenir (sauf sur le serveur local de PHP). */
+    public static function imposerHttps(): void
+    {
+        if (PHP_SAPI === 'cli-server') {
+            return;
+        }
+        if (($_SERVER['HTTPS'] ?? '') === '' || $_SERVER['HTTPS'] === 'off') {
+            header('Location: https://' . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'], true, 301);
+            exit;
+        }
+        header('Strict-Transport-Security: max-age=15552000');
     }
 
     public static function e(string $texte): string

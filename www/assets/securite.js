@@ -1,4 +1,4 @@
-// Protections de l'interface, chargées avant tout le reste. La politique de contenu est dans index.html.
+// Protections de l'interface, chargées avant tout le reste. La politique de contenu est dans interface.html.
 'use strict';
 
 // Sur le site, uniquement en HTTPS ; jamais affichée dans le cadre d'une autre page.
