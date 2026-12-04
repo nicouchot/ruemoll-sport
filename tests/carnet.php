@@ -41,6 +41,15 @@ Db::pdo()->exec(schemaSqlite((string) file_get_contents(__DIR__ . '/../sql/004_m
 
 $total = 0;
 $echecs = 0;
+$refuse = static function (callable $action): bool {
+    try {
+        $action();
+    } catch (InvalidArgumentException) {
+        return true;
+    }
+
+    return false;
+};
 $verifier = static function (string $nom, bool $vrai) use (&$total, &$echecs): void {
     $total++;
     if (!$vrai) {
@@ -49,22 +58,6 @@ $verifier = static function (string $nom, bool $vrai) use (&$total, &$echecs): v
     }
 };
 
-/** Forme comparable d'un JSON : clés triées, objets et listes distincts. */
-function canonique(string $json): string
-{
-    $trier = static function (mixed $v) use (&$trier): mixed {
-        if ($v instanceof stdClass) {
-            $t = get_object_vars($v);
-            ksort($t);
-
-            return (object) array_map($trier, $t);
-        }
-
-        return is_array($v) ? array_map($trier, $v) : $v;
-    };
-
-    return (string) json_encode($trier(json_decode($json, false, 64, JSON_THROW_ON_ERROR)), JSON_PRESERVE_ZERO_FRACTION);
-}
 $compte = static function (string $table, int $uid): int {
     $r = Db::pdo()->prepare("SELECT COUNT(*) FROM $table WHERE user_id = ?");
     $r->execute([$uid]);
@@ -93,8 +86,8 @@ $allures = '{"description":"x","periodes":[{"id":"prepa_a","nom":"Allures A","de
 
 Carnet::importerSaison(1, 2030, 'Saison 2030', $archive);
 Carnet::importerAllures(1, $allures);
-$verifier('saison reconstituée', canonique((string) Carnet::saison(1, 2030)) === canonique($archive));
-$verifier('allures reconstituées', canonique((string) Carnet::allures(1)) === canonique($allures));
+$verifier('saison reconstituée', Carnet::identiques((string) Carnet::saison(1, 2030), $archive));
+$verifier('allures reconstituées', Carnet::identiques((string) Carnet::allures(1), $allures));
 $verifier('cloisonnement', Carnet::saison(2, 2030) === null && Carnet::allures(2) === null);
 $premiere = static function (string $sql): array {
     $requete = Db::pdo()->prepare($sql);
@@ -126,6 +119,29 @@ try {
 }
 $verifier('import annulé en entier', $compte('seances_planifiees', 3) === 0);
 
+// Bascule : migration vérifiée, lecture et écritures suivies par les nouvelles tables.
+$fichier = Import::analyser($archive);
+Archives::enregistrer(5, $fichier, false);
+Archives::enregistrer(5, Import::analyser($allures), false);
+$verifier('tables disponibles', Carnet::disponible() && !Carnet::estActif(5));
+$verifier('avant migration : lecture de l\'archive', Archives::saisonCourante(5, 2030) === $archive);
+$nombres = Carnet::migrer(5);
+$verifier('migration', Carnet::estActif(5) && $nombres['seances_planifiees'] === 1);
+$verifier('lecture migrée identique', Carnet::identiques((string) Archives::saisonCourante(5, 2030), $archive)
+    && Carnet::identiques((string) Archives::documentCourant(5, 'allures'), $allures));
+$verifier('seconde migration refusée', $refuse(static fn () => Carnet::migrer(5)));
+Archives::enregistrer(5, Import::analyser($nouvelle), true);
+$verifier('réimport reporté', str_contains((string) Archives::saisonCourante(5, 2030), 'Footing modifié'));
+Archives::renommer(5, 2030, 'Autre nom');
+Archives::enregistrer(5, Import::analyser($nouvelle), true);
+$verifier('libellé conservé', $premiere('SELECT libelle FROM saison_contextes WHERE user_id = 5')['libelle'] === 'Autre nom');
+Archives::supprimerSaison(5, 2030);
+$restes = Carnet::compter(5);
+$verifier('suppression complète', !Carnet::estActif(5) && $restes['seances_planifiees'] + $restes['seances_realisees']
+    + $restes['evenements'] + $restes['objectifs'] + $restes['metriques'] === 0 && $restes['periodes'] === 1);
+Archives::enregistrer(5, $fichier, false);
+$verifier('nouvelle migration après suppression', Carnet::migrer(5)['seances_planifiees'] === 1);
+
 // Données locales : migration de toutes les saisons puis comparaison avec les fichiers d'origine.
 $donnees = __DIR__ . '/../private/data-app';
 $fichiers = (array) glob($donnees . '/nolio_*_archive.json');
@@ -135,12 +151,11 @@ if ($fichiers !== []) {
         Archives::enregistrer(9, Import::analyser((string) file_get_contents((string) $f)), false);
     }
     $nombres = Carnet::migrer(9);
-    $verifier('seconde migration sans doublon', Carnet::migrer(9) === $nombres);
     foreach ($fichiers as $f) {
         $origine = (string) file_get_contents((string) $f);
         $analyse = Import::analyser($origine);
         $rendu = $analyse['type'] === 'saison' ? Carnet::saison(9, (int) $analyse['annee']) : Carnet::allures(9);
-        $verifier('reconstitution de ' . basename((string) $f), canonique((string) $rendu) === canonique($analyse['json']));
+        $verifier('reconstitution de ' . basename((string) $f), Carnet::identiques((string) $rendu, $analyse['json']));
     }
     echo 'Lignes migrées : ', json_encode($nombres), "\n";
 }

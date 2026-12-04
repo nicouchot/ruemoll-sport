@@ -29,11 +29,11 @@ session_write_close();
 $saison = $_GET['saison'] ?? null;
 $document = $_GET['document'] ?? null;
 if ($saison !== null) {
-    $donnees = is_string($saison) && ctype_digit($saison) ? Archives::saison($uid, (int) $saison) : null;
+    $donnees = is_string($saison) && ctype_digit($saison) ? Archives::saisonCourante($uid, (int) $saison) : null;
     $repondre($donnees === null ? 404 : 200, $donnees ?? '{"erreur":"saison absente"}');
 }
 if ($document !== null) {
-    $donnees = $document === 'allures' || $document === 'itineraires' ? Archives::document($uid, $document) : null;
+    $donnees = $document === 'allures' || $document === 'itineraires' ? Archives::documentCourant($uid, $document) : null;
     $repondre($donnees === null ? 404 : 200, $donnees ?? '{"erreur":"document absent"}');
 }
 

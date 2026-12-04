@@ -11,6 +11,14 @@ Schéma : `sql/004_modele_relationnel.sql`. Objets et règles de la bibliothèqu
 Les modifications faites à l'écran restent dans `preferences` tant que l'API d'écriture correspondante
 n'existe pas ; elles rejoignent ensuite la colonne `ajustements` ou la table concernée.
 
+## Mise en service
+1. Exporter la base, puis exécuter `sql/004_modele_relationnel.sql` dans phpMyAdmin.
+2. Dans « Mes données », « Migrer mes données » (une fois par compte). Tout est annulé si la reconstitution
+   diffère des archives.
+
+Avant la migration, ou sans les tables, le site lit les archives. Après, l'API lit les nouvelles tables ;
+« Télécharger » restitue toujours le dernier fichier importé. Supprimer une saison la retire aussi des tables.
+
 ## Tables
 
 | Table | Contenu | Identifiant d'import |

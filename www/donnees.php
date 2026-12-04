@@ -52,6 +52,19 @@ if (Web::envoi()) {
                         }
                     }
                     break;
+                case 'migrer':
+                    set_time_limit(300);
+                    try {
+                        $nombres = Carnet::migrer($uid);
+                        $messages[] = 'Migration réussie et vérifiée : ' . $nombres['seances_planifiees'] . ' séances prévues, '
+                            . $nombres['seances_realisees'] . ' réalisées, ' . $nombres['evenements'] . ' autres éléments, '
+                            . $nombres['periodes'] . ' périodes.';
+                    } catch (PDOException $e) {
+                        error_log('Migration : ' . $e->getMessage());
+                        $messages[] = 'La base a refusé la migration, rien n\'a été modifié (détail dans le journal PHP).';
+                        $erreur = true;
+                    }
+                    break;
                 case 'renommer':
                     Archives::renommer($uid, $annee, Web::champ('libelle'));
                     $messages[] = 'Saison renommée.';
@@ -96,9 +109,24 @@ foreach (Archives::documents($uid) as $d) {
 }
 $documents = $liste === '' ? '<p>Aucun fichier d\'allures ni d\'itinéraires.</p>' : '<ul>' . $liste . '</ul>';
 
+// Passage au modèle relationnel (docs/MODELE.md) : proposé tant que les données n'y sont pas.
+$modele = '';
+if (Carnet::estActif($uid)) {
+    $modele = '<div class="card"><h3>Modèle de données</h3><p>Vos données sont lues depuis les nouvelles tables. '
+        . 'Les fichiers importés sont conservés en copie de secours.</p></div>';
+} elseif (Carnet::disponible() && $lignes !== '') {
+    $modele = '<form method="post" class="card etroit"><h3>Modèle de données</h3>' . Csrf::champCache()
+        . '<p>Recopie vos saisons et vos allures dans les nouvelles tables, vérifie qu\'elles se reconstituent à '
+        . 'l\'identique, puis les utilise. Les fichiers importés sont conservés.</p>'
+        . '<button class="btn primary" name="action" value="migrer">Migrer mes données</button></form>';
+} elseif ($utilisateur['role'] === 'admin' && !Carnet::disponible()) {
+    $modele = '<div class="card"><h3>Modèle de données</h3><p>Nouvelles tables absentes : exporter la base, puis '
+        . 'exécuter sql/004_modele_relationnel.sql dans phpMyAdmin.</p></div>';
+}
+
 Web::page('Mes données', '<form method="post" enctype="multipart/form-data" class="card etroit"><h3>Importer</h3>' . Csrf::champCache()
     . '<label>Archives de saison, allures.json, itineraires.json<input type="file" name="fichiers[]" accept=".json,application/json" multiple required></label>'
     . '<label class="coche"><input type="checkbox" name="remplacer" value="1">Remplacer les données déjà importées</label>'
     . '<button class="btn primary" name="action" value="importer">Importer</button></form>'
-    . '<div class="card"><h3>Saisons</h3>' . $saisons . '</div><div class="card"><h3>Allures et itinéraires</h3>' . $documents . '</div>',
+    . $modele . '<div class="card"><h3>Saisons</h3>' . $saisons . '</div><div class="card"><h3>Allures et itinéraires</h3>' . $documents . '</div>',
     $utilisateur, implode("\n", $messages), $erreur, 'Saisons, allures et itinéraires de votre compte.');

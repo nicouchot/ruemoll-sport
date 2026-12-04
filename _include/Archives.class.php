@@ -29,6 +29,21 @@ final class Archives
         return array_values($requete->fetchAll());
     }
 
+    /** Saison telle que l'interface la reçoit : depuis les nouvelles tables une fois les données migrées. */
+    public static function saisonCourante(int $userId, int $annee): ?string
+    {
+        $migree = Carnet::estActif($userId) ? Carnet::saison($userId, $annee) : null;
+
+        return $migree ?? self::saison($userId, $annee);
+    }
+
+    public static function documentCourant(int $userId, string $type): ?string
+    {
+        $migre = $type === 'allures' && Carnet::estActif($userId) ? Carnet::allures($userId) : null;
+
+        return $migre ?? self::document($userId, $type);
+    }
+
     public static function saison(int $userId, int $annee): ?string
     {
         $requete = Db::pdo()->prepare('SELECT donnees FROM saisons WHERE user_id = ? AND annee = ?');
@@ -62,6 +77,29 @@ final class Archives
         if ($existe && !$remplacer) {
             return 'conservé';
         }
+        // Les données migrées sont mises à jour en même temps que la copie d'origine, ou pas du tout.
+        $actif = Carnet::estActif($userId);
+        Carnet::transaction(static function () use ($userId, $fichier, $existe, $saison, $actif): void {
+            self::stocker($userId, $fichier, $existe);
+            if (!$actif) {
+                return;
+            }
+            if ($saison) {
+                $annee = (int) $fichier['annee'];
+                $libelles = array_column(self::saisons($userId), 'libelle', 'annee');
+                Carnet::importerSaison($userId, $annee, (string) ($libelles[$annee] ?? $fichier['titre']), $fichier['json']);
+            } elseif ($fichier['type'] === 'allures') {
+                Carnet::importerAllures($userId, $fichier['json']);
+            }
+        });
+
+        return $existe ? 'remplacé' : 'ajouté';
+    }
+
+    /** @param array{type: string, annee: int|null, titre: string, json: string} $fichier */
+    private static function stocker(int $userId, array $fichier, bool $existe): void
+    {
+        $saison = $fichier['type'] === 'saison';
         $stocke = self::compresser($fichier['json']);
         $maintenant = date('Y-m-d H:i:s');
         $cle = $saison ? (int) $fichier['annee'] : $fichier['type'];
@@ -72,7 +110,7 @@ final class Archives
                 : 'UPDATE documents SET donnees = ?, updated_at = ? WHERE user_id = ? AND type = ?';
             self::ecrire($sql, $stocke, [$maintenant, $userId, $cle]);
 
-            return 'remplacé';
+            return;
         }
         if ($saison) {
             self::ecrire(
@@ -87,8 +125,6 @@ final class Archives
                 [$userId, $cle, $maintenant]
             );
         }
-
-        return 'ajouté';
     }
 
     public static function renommer(int $userId, int $annee, string $libelle): void
@@ -97,13 +133,25 @@ final class Archives
         if ($libelle === '' || mb_strlen($libelle) > 190) {
             throw new InvalidArgumentException('Libellé obligatoire (190 caractères au plus).');
         }
-        Db::pdo()->prepare('UPDATE saisons SET libelle = ? WHERE user_id = ? AND annee = ?')
-            ->execute([$libelle, $userId, $annee]);
+        $actif = Carnet::estActif($userId);
+        Carnet::transaction(static function () use ($userId, $annee, $libelle, $actif): void {
+            Db::pdo()->prepare('UPDATE saisons SET libelle = ? WHERE user_id = ? AND annee = ?')
+                ->execute([$libelle, $userId, $annee]);
+            if ($actif) {
+                Carnet::renommer($userId, $annee, $libelle);
+            }
+        });
     }
 
     public static function supprimerSaison(int $userId, int $annee): void
     {
-        Db::pdo()->prepare('DELETE FROM saisons WHERE user_id = ? AND annee = ?')->execute([$userId, $annee]);
+        $actif = Carnet::estActif($userId);
+        Carnet::transaction(static function () use ($userId, $annee, $actif): void {
+            Db::pdo()->prepare('DELETE FROM saisons WHERE user_id = ? AND annee = ?')->execute([$userId, $annee]);
+            if ($actif) {
+                Carnet::supprimerSaison($userId, $annee);
+            }
+        });
     }
 
     /**

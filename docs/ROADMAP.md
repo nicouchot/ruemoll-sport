@@ -41,10 +41,10 @@ La demande d'accès Garmin et la création d'une application Nolio sont à lance
 Une revue de sécurité précède chaque mise en ligne, avec contrôle du cloisonnement entre comptes dès la phase 1.
 
 ## Avancement de la phase 1
-Fait (0.7.0) : schéma relationnel, moteur d'allures en PHP vérifié contre l'interface, migration et fusion
-vérifiées sur base de test. Reste : exécution du schéma en production, API lisant les nouvelles tables et
-déclenchement de la migration, écriture des réglages d'allure par coureur, estimation du RPE d'après
-l'historique, conversion du catalogue en brouillons.
+Fait (0.7.0 à 0.7.2) : schéma relationnel, moteur d'allures en PHP vérifié contre l'interface, migration et
+fusion, API lisant les nouvelles tables, migration depuis « Mes données », le tout vérifié sur base de test.
+Reste : exécution du schéma et migration en production, écriture des réglages d'allure par coureur, estimation
+du RPE d'après l'historique, conversion du catalogue en brouillons.
 
 ## À décider
 - Framework de l'application monopage (proposition : Vue 3 avec Vite, API PHP sans framework ; Node sur le poste

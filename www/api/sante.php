@@ -27,10 +27,12 @@ try {
             && ($lire("SHOW COLUMNS FROM saisons LIKE 'donnees'")->fetch()['Type'] ?? '') === 'longblob';
         $base = $complet ? 'ok' : 'schéma incomplet';
     }
+    $modele = $base === 'ok' && Carnet::disponible() ? 'présent' : 'absent';
 } catch (Throwable $e) {
     error_log('sante.php : ' . $e->getMessage());
     $base = 'erreur';
+    $modele = 'absent';
 }
 
 http_response_code($base === 'ok' ? 200 : 503);
-echo json_encode(['base' => $base], JSON_UNESCAPED_UNICODE);
+echo json_encode(['base' => $base, 'modele' => $modele], JSON_UNESCAPED_UNICODE);

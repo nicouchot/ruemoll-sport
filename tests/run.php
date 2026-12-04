@@ -96,6 +96,9 @@ $verifier('saison invisible pour un autre compte', Archives::saison(2, 2030) ===
 Archives::supprimerSaison(2, 2030);
 $verifier('suppression impossible par un autre compte', Archives::saison(1, 2030) !== null);
 
+// Sans le schéma relationnel, tout continue sur les archives.
+$verifier('schéma relationnel absent', !Carnet::disponible() && !Carnet::estActif(1));
+
 // Réglages
 $verifier('clé acceptée', Preferences::cleValide('nolio_objectifs') && Preferences::cleValide('nolio_fam_edit:abc'));
 $verifier('clés refusées', !Preferences::cleValide('autre') && !Preferences::cleValide("nolio_a\n") && !Preferences::cleValide('nolio_a b'));

@@ -13,34 +13,126 @@ final class Carnet
 {
     private const PROFONDEUR = 64;
 
+    private const TABLES = ['saison_contextes', 'config_allures', 'periodes', 'modeles', 'modele_versions',
+        'seances_planifiees', 'seances_realisees', 'evenements', 'objectifs', 'metriques'];
+
+    /** Tables propres à un coureur, vidées avant une migration. */
+    private const TABLES_COUREUR = ['saison_contextes', 'config_allures', 'periodes', 'seances_planifiees',
+        'seances_realisees', 'evenements', 'objectifs', 'metriques'];
+
+    /** Le schéma sql/004 a-t-il été exécuté ? */
+    public static function disponible(): bool
+    {
+        try {
+            foreach (self::TABLES as $table) {
+                self::lignes("SELECT 1 AS n FROM $table LIMIT 1", []);
+            }
+        } catch (PDOException) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /** Les données de ce coureur sont-elles lues depuis les nouvelles tables ? */
+    public static function estActif(int $userId): bool
+    {
+        try {
+            return self::lignes('SELECT 1 AS n FROM saison_contextes WHERE user_id = ? LIMIT 1', [$userId]) !== [];
+        } catch (PDOException) {
+            return false;
+        }
+    }
+
     /**
-     * Reprend les données déjà enregistrées d'un utilisateur.
+     * Reprend les archives d'un coureur dans les nouvelles tables. Tout est annulé si une saison ou les
+     * allures ne se reconstituent pas à l'identique.
      *
      * @return array<string, int> nombre de lignes par table
      */
     public static function migrer(int $userId): array
     {
+        if (self::estActif($userId)) {
+            throw new InvalidArgumentException('Les données sont déjà dans les nouvelles tables.');
+        }
         $saisons = Archives::saisons($userId);
+        if ($saisons === []) {
+            throw new InvalidArgumentException('Aucune saison à migrer.');
+        }
         usort($saisons, static fn (array $a, array $b): int => (int) $a['annee'] <=> (int) $b['annee']);
-        foreach ($saisons as $s) {
-            $json = Archives::saison($userId, (int) $s['annee']);
-            if ($json !== null) {
-                self::importerSaison($userId, (int) $s['annee'], (string) $s['libelle'], $json);
+        self::transaction(static function () use ($userId, $saisons): void {
+            // Restes éventuels d'une migration antérieure dont toutes les saisons ont été supprimées.
+            foreach (self::TABLES_COUREUR as $table) {
+                self::executer("DELETE FROM $table WHERE user_id = ?", [$userId]);
             }
-        }
-        $allures = Archives::document($userId, 'allures');
-        if ($allures !== null) {
-            self::importerAllures($userId, $allures);
-        }
+            foreach ($saisons as $s) {
+                $json = Archives::saison($userId, (int) $s['annee']);
+                if ($json !== null) {
+                    self::importerSaison($userId, (int) $s['annee'], (string) $s['libelle'], $json);
+                }
+            }
+            $allures = Archives::document($userId, 'allures');
+            if ($allures !== null) {
+                self::importerAllures($userId, $allures);
+            }
+            // Contrôle : ce que l'interface recevra doit être identique à ce qu'elle recevait.
+            foreach ($saisons as $s) {
+                $annee = (int) $s['annee'];
+                if (!self::identiques((string) Archives::saison($userId, $annee), (string) self::saison($userId, $annee))) {
+                    throw new InvalidArgumentException(
+                        "La saison $annee ne se reconstitue pas à l'identique : migration annulée."
+                    );
+                }
+            }
+            if ($allures !== null && !self::identiques($allures, (string) self::allures($userId))) {
+                throw new InvalidArgumentException('Les allures ne se reconstituent pas à l\'identique : migration annulée.');
+            }
+        });
+
+        return self::compter($userId);
+    }
+
+    /** @return array<string, int> nombre de lignes par table */
+    public static function compter(int $userId): array
+    {
         $compte = [];
-        foreach (['saison_contextes', 'periodes', 'seances_planifiees', 'seances_realisees', 'evenements',
-            'objectifs', 'metriques'] as $table) {
-            $requete = Db::pdo()->prepare("SELECT COUNT(*) FROM $table WHERE user_id = ?");
-            $requete->execute([$userId]);
-            $compte[$table] = (int) $requete->fetchColumn();
+        foreach (self::TABLES_COUREUR as $table) {
+            $compte[$table] = (int) self::lignes("SELECT COUNT(*) AS n FROM $table WHERE user_id = ?", [$userId])[0]['n'];
         }
 
         return $compte;
+    }
+
+    /** Deux JSON disent-ils la même chose, à l'ordre des clés près ? */
+    public static function identiques(string $a, string $b): bool
+    {
+        return $a !== '' && $b !== '' && self::canonique($a) === self::canonique($b);
+    }
+
+    public static function renommer(int $userId, int $annee, string $libelle): void
+    {
+        self::executer('UPDATE saison_contextes SET libelle = ? WHERE user_id = ? AND annee = ?', [$libelle, $userId, $annee]);
+    }
+
+    /** Suppression demandée par le coureur : tout ce qui appartient à la saison. */
+    public static function supprimerSaison(int $userId, int $annee): void
+    {
+        self::transaction(static function () use ($userId, $annee): void {
+            self::executer(
+                "DELETE FROM metriques WHERE user_id = ? AND date_jour IN
+                 (SELECT date_evt FROM evenements WHERE user_id = ? AND saison = ? AND type = 'metriques_quotidiennes')",
+                [$userId, $userId, $annee]
+            );
+            foreach (['seances_planifiees', 'seances_realisees', 'evenements', 'objectifs'] as $table) {
+                self::executer("DELETE FROM $table WHERE user_id = ? AND saison = ?", [$userId, $annee]);
+            }
+            self::executer('DELETE FROM saison_contextes WHERE user_id = ? AND annee = ?', [$userId, $annee]);
+            self::executer(
+                'UPDATE periodes SET phase = NULL, saison_phase = NULL WHERE user_id = ? AND saison_phase = ?',
+                [$userId, $annee]
+            );
+            self::executer('DELETE FROM periodes WHERE user_id = ? AND phase IS NULL AND allures IS NULL', [$userId]);
+        });
     }
 
     public static function importerSaison(int $userId, int $annee, string $libelle, string $json): void
@@ -366,7 +458,7 @@ final class Carnet
         return array_values($requete->fetchAll());
     }
 
-    private static function transaction(callable $action): void
+    public static function transaction(callable $action): void
     {
         $pdo = Db::pdo();
         if ($pdo->inTransaction()) {
@@ -382,6 +474,30 @@ final class Carnet
             $pdo->rollBack();
             throw $e;
         }
+    }
+
+    /** @param list<int|string> $parametres */
+    private static function executer(string $sql, array $parametres): void
+    {
+        Db::pdo()->prepare($sql)->execute($parametres);
+    }
+
+    private static function canonique(string $json): string
+    {
+        $trier = static function (mixed $v) use (&$trier): mixed {
+            if ($v instanceof stdClass) {
+                $t = get_object_vars($v);
+                ksort($t, SORT_STRING);
+
+                return (object) array_map($trier, $t);
+            }
+
+            return is_array($v) ? array_map($trier, $v) : $v;
+        };
+
+        $tri = $trier(self::lire($json));
+
+        return $tri instanceof stdClass ? self::ecrireJson($tri) : '';
     }
 
     private static function lire(string $json): stdClass

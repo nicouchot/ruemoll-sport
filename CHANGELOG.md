@@ -1,5 +1,16 @@
 # Journal des modifications
 
+## [0.7.2] - 2026-12-04
+
+### Ajouté
+- « Mes données » : bouton « Migrer mes données » une fois `sql/004` exécuté. La migration est annulée si une
+  saison ou les allures ne se reconstituent pas à l'identique.
+- `/api/sante.php` indique si les nouvelles tables sont présentes (`modele`).
+
+### Modifié
+- Une fois les données migrées, l'API les lit depuis les nouvelles tables ; imports, renommages et suppressions
+  de saison y sont reportés dans la même transaction que la copie d'origine.
+
 ## [0.7.1] - 2026-12-04
 
 ### Sécurité

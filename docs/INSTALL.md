@@ -26,5 +26,5 @@ officielles : https://github.com/phpstan/phpstan/releases. Sécurité : `docs/SE
 `docs/SAUVEGARDE.md`.
 
 ## Vérification
-`/api/sante.php` doit répondre `{"base":"ok"}`. Autres réponses : `non configurée` (pas de `config.php`),
+`/api/sante.php` doit répondre `{"base":"ok","modele":"présent"}` (`absent` : `sql/004` non exécuté). Autres réponses : `non configurée` (pas de `config.php`),
 `schéma incomplet` (tables manquantes), `erreur` (connexion impossible, détail dans le journal PHP).

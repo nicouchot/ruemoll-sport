@@ -8,6 +8,7 @@ declare(strict_types=1);
 final class Db
 {
     private static ?PDO $pdo = null;
+    private static ?int $envoiMax = null;
 
     public static function estConfiguree(): bool
     {
@@ -38,10 +39,13 @@ final class Db
             return null;
         }
 
-        $requete = self::pdo()->prepare('SELECT @@max_allowed_packet');
-        $requete->execute();
+        if (self::$envoiMax === null) {
+            $requete = self::pdo()->prepare('SELECT @@max_allowed_packet');
+            $requete->execute();
+            self::$envoiMax = (int) $requete->fetchColumn();
+        }
 
-        return (int) $requete->fetchColumn();
+        return self::$envoiMax;
     }
 
     private static function cheminConfig(): string
