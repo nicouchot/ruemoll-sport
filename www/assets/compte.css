@@ -27,7 +27,6 @@ nav.side .foot { margin-top: 18px; padding: 10px; border-top: 1px solid var(--li
 
 main { padding: 22px 28px 60px; min-width: 0; }
 main.seul { max-width: 480px; margin: 0 auto; padding-top: 8vh; }
-.marque h1 { font-size: 15px; margin: 0 0 18px; color: var(--accent); }
 .top { margin-bottom: 16px; }
 .top h2 { margin: 0; font-size: 22px; }
 .top .hint { color: var(--muted); font-size: 13px; }

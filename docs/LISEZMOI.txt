@@ -43,12 +43,14 @@ Lanceur (optionnel) : « Lancer_interface.command » démarre un serveur local e
 http://localhost:8765/index.html. Première fois : chmod +x "Lancer_interface.command" dans le Terminal
 (si macOS bloque : clic droit > Ouvrir).
 
-Nouvelle saison : dans « Allures & paramètres », le bouton « Archive en .js (ouverture directe) »
+Nouvelle saison (ouverture locale) : dans « Paramètres », le bouton « Archive en .js (ouverture directe) »
 produit le fichier .js à placer à côté de index.html.
 
 Saisons
 -------
-Le menu « Saison » en haut à gauche permet de passer d'une saison à l'autre ; le dernier choix est mémorisé.
+La liste « Saison », en haut à gauche du Tableau de bord, des Métriques santé et des Objectifs, permet de passer
+d'une saison à l'autre ; le dernier choix est mémorisé. Le Calendrier change de saison quand on change d'année ;
+le Catalogue et la Recherche ont un filtre « Toutes les saisons » ou une saison.
 Pour ajouter une saison : déposer nolio_AAAA_archive.json et .js dans le dossier et ajouter une ligne dans saisons.js.
 
 Les vues
@@ -69,10 +71,10 @@ Les vues
   La fiche séance affiche l'itinéraire et l'entraînement Garmin quand la feuille en donne un.
 - Durée / distance : quand une séance est construite en distance (ou en durée), l'autre valeur est estimée d'après
   les allures prévues et affichée avec « ~ » ; un « ⚠ » signale un écart entre durée/distance annoncées et structure.
-- Objectifs & compétitions : phases clés, courses avec résultats et questionnaires post-course, objectifs à venir.
+- Objectifs : phases clés, courses avec résultats et questionnaires post-course, objectifs à venir.
 - Métriques santé : FC repos, sommeil, poids, Body Battery… (courbe + moyennes par mois et par phase).
 - Recherche : texte libre dans consignes, commentaires, échanges, notes et réponses aux questionnaires.
-- Historique des allures (haut de « Allures & paramètres », fichier allures.json / allures.js) : une ligne par période
+- Historique des allures (haut de « Paramètres », fichier allures.json / allures.js) : une ligne par période
   de préparation + « Actuel » (VMA, FC max, allure marathon cible, zones Z2/Z4/Z6, source), modifiables, avec courbe
   AM / VMA. Chaque séance prend les allures de SA période. Le sélecteur « Allures affichées » (fiche séance, catalogue,
   cet onglet) permet de revoir une séance avec les allures actuelles ou celles d'une autre période.
@@ -100,7 +102,8 @@ Les vues
   dans ce navigateur : exporter pour la conserver. Une date sans saison chargée (ex. 2027) n'apparaît que dans la liste.
 - Périodes futures : « + Ajouter une période » en bas du tableau d'historique des allures (nom, dates, VMA, FC max,
   allure marathon cible ; vide = valeurs actuelles), incluses dans l'export allures.json.
-- Paramètres de base de la saison : VMA, FC max, objectif marathon, % des zones, allures spécifiques (AM, AM+5, à ajouter : AS10, AS21…).
-  Tout l'affichage se recalcule. Les modifications restent dans le navigateur ; boutons d'export :
-  parametres_saison.json, catalogue avec allures calculées, archive complète avec les nouveaux paramètres.
-  « Ouvrir un autre fichier » permet de charger une autre saison au même format.
+- Zones et allures spécifiques (bas de « Paramètres ») : % des zones, allures spécifiques (AM, AM+5,
+  à ajouter : AS10, AS21…), communes à toutes les saisons. La VMA, la FC max et l'allure marathon se règlent
+  par période ; une séance hors période garde les références de l'archive de son année.
+  Tout l'affichage se recalcule. Export et import des zones en JSON.
+  En ouverture locale, « Ouvrir un autre fichier » permet de charger une autre saison au même format.

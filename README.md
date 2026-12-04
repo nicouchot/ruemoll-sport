@@ -1,6 +1,6 @@
 # ruemoll-sport
 
-Archive et suivi de saisons d'entraînement, servi sur `sport.ruemoll.com`.
+« Carnet d'entraînement » : archive et suivi de saisons d'entraînement, servi sur `sport.ruemoll.com`.
 
 ## Structure
 
@@ -27,6 +27,12 @@ L'installation est décrite dans `docs/INSTALL.md`. La version courante est dans
 `/connexion.php`, `/compte.php` et, pour les administrateurs, `/utilisateurs.php`. Pas d'inscription libre.
 Chacun gère son plan ; il n'y a pas de rôle coach. `/donnees.php` importe les archives de saison,
 allures et itinéraires ; un import direct depuis Nolio reste à étudier.
+
+## Interface
+
+Bandeau commun (`assets/bandeau.css` et `.js`) à `index.html` et aux pages PHP ; la liste des écrans est
+reprise dans `Web::ECRANS` pour l'accès rapide depuis les pages de comptes. Les zones et allures spécifiques
+sont communes à toutes les saisons ; les références (VMA, FC max, allure marathon) dépendent de la période.
 
 ## Réglages et saisies
 

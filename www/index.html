@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Saison d'entraînement – Archive Nolio</title>
+<title>Carnet d'entraînement</title>
 <style>
 :root{
   --bg:#f6f5f1; --panel:#ffffff; --ink:#1d2321; --muted:#6b7370; --line:#e3e1da; --soft:#efede7;
@@ -22,18 +22,11 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 .app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
 nav.side{background:var(--panel);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
-nav.side h1{font-size:15px;margin:0 8px 2px;letter-spacing:.2px}
-nav.side .sub{font-size:12px;color:var(--muted);margin:0 8px 16px}
 nav.side a.nav{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--ink);margin-bottom:2px}
 nav.side a.nav:hover{background:var(--soft);text-decoration:none}
 nav.side a.nav.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
 nav.side .ico{width:18px;text-align:center}
-nav.side .saison{margin:0 8px 14px;display:flex;align-items:center;gap:8px}
-nav.side .saison select{flex:1;min-width:0;width:100%;font-weight:600;text-overflow:ellipsis}
 nav.side .foot{margin-top:18px;padding:10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
-nav.side .compte{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
-nav.side .compte .sub{margin-bottom:6px}
-nav.side .compte form{margin:8px 10px 0}
 main{padding:22px 28px 60px;min-width:0}
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px;flex-wrap:wrap}
 .top h2{margin:0;font-size:22px}
@@ -165,7 +158,14 @@ mark{background:#ffe58a;color:#000;border-radius:3px;padding:0 2px}
 .edit td input{width:70px}
 .zonecell{display:flex;align-items:center;gap:8px}
 .zonecell .sw{width:12px;height:12px;border-radius:3px}
+.saisonbar{display:flex;align-items:center;gap:10px;margin:0 0 14px;flex-wrap:wrap}
+.saisonbar label{font-size:12px;color:var(--muted)}
+.saisonbar select{font-weight:600;max-width:100%}
+table.t th{top:var(--barre)} .scroll table.t th{top:0}
+.btn:disabled{opacity:.4;cursor:default}
 </style>
+<link rel="stylesheet" href="assets/bandeau.css">
+<script src="assets/bandeau.js" defer></script>
 </head>
 <body>
 <div class="tip" id="tip"></div>
@@ -179,7 +179,7 @@ const SAISONS_DEFAUT = [{annee:new Date().getFullYear(), fichier:'nolio_'+new Da
 const yk=(o,pre)=>{ if(!o) return undefined; const k=Object.keys(o).filter(k=>k.startsWith(pre)&&/^\d{4}$/.test(k.slice(pre.length))).sort().pop(); return k?o[k]:undefined; };
 let SAISONS = SAISONS_DEFAUT.slice();
 let DATA_FILE = SAISONS_DEFAUT[0].fichier+'.json';
-const S = { data:null, params:null, params0:null, file:DATA_FILE, byId:new Map(), byDate:new Map(), month:null, calFilters:{prevu:true,real:true,comp:true,note:true,quiz:true,met:false}, phase:'all', healthKey:null, search:'', searchType:'all' };
+const S = { searchAll:true, data:null, params:null, params0:null, file:DATA_FILE, byId:new Map(), byDate:new Map(), month:null, calFilters:{prevu:true,real:true,comp:true,note:true,quiz:true,met:false}, phase:'all', healthKey:null, search:'', searchType:'all' };
 const $ = (s,el=document)=>el.querySelector(s);
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf = (v,d=0)=> v==null||isNaN(v)?'–':Number(v).toLocaleString('fr-FR',{maximumFractionDigits:d,minimumFractionDigits:d});
@@ -503,7 +503,7 @@ function viewParams(e, base){ base=base||S.params; const v=S.paceView||'periode'
 const useFeuille=c=>c&&c.feuille&&S._ownView!==false;
 function paceViewSelect(e){ const P=(S.allures&&S.allures.periodes)||[]; const own=periodOfEvent(e); const cur=S.paceView||'periode'; const shown= cur==='periode'? own : periodById(cur);
   return `<div class="row small paceview"><span class="muted">Allures affichées</span><select class="famsel" data-paceview>
-    <option value="periode" ${cur==='periode'?'selected':''}>${e===null?'Période de chaque séance (allures de l\'époque)':own?'Période de la séance — '+esc(own.nom):'Paramètres de la saison (hors période)'}</option>
+    <option value="periode" ${cur==='periode'?'selected':''}>${e===null?'Période de chaque séance (allures de l\'époque)':own?'Période de la séance — '+esc(own.nom):'Hors période (références de l\'année)'}</option>
     <option value="actuel" ${cur==='actuel'?'selected':''}>Actuelles (${esc(S.allures&&S.allures.actuel?S.allures.actuel.source.replace(/^Nolio \(|\)$/g,''):'')})</option>
     ${P.map(p=>`<option value="${esc(p.id)}" ${cur===p.id?'selected':''}>${esc(p.nom)} (${esc(String(p.debut).slice(0,4))})</option>`).join('')}</select>
     ${shown?`<span class="tag" data-tip="${esc(shown.source)}${shown.notes?'<br>'+esc(shown.notes):''}">VMA ${nf(shown.vma_kmh,1)} km/h${shown.am_allure?' · AM '+esc(shown.am_allure)+'/km':''} · FC max ${esc(shown.fc_max_bpm)}</span>`:''}${cur!=='periode'&&own&&shown&&own.id!==shown.id?'<span class="moved">allures recalculées ≠ époque</span>':''}</div>`; }
@@ -604,13 +604,13 @@ function vPlanif(main){
   $('#plimp').onchange=ev=>{ const f=ev.target.files[0]; if(!f) return; const fr=new FileReader(); fr.onload=()=>{ try{ const d=JSON.parse(fr.result); const cur=plansAll(); const ids=new Set(cur.map(p=>p.id)); store.set(PLAN_KEY, cur.concat((d.seances||[]).filter(p=>!ids.has(p.id))));
       const pa=store.get('nolio_periodes_ajout')||[]; const pids=new Set(pa.map(p=>p.id)); store.set('nolio_periodes_ajout', pa.concat((d.periodes_ajoutees||[]).filter(p=>!pids.has(p.id)))); applyAlluresEdits(); load(S.data,S.file); }catch(e){ alert('Fichier invalide'); } }; fr.readAsText(f); };
 }
-function changeSaison(annee, hash){ const sa=SAISONS.find(x=>String(x.annee)===String(annee)); if(!sa) return; store.set('nolio_saison',sa.annee); S.pendingHash=hash||'#/tableau'; history.replaceState(null,'',location.pathname+location.search+S.pendingHash); boot(sa); }
+function changeSaison(annee, hash){ const sa=SAISONS.find(x=>String(x.annee)===String(annee)); if(!sa) return; if(!S.saison||String(S.saison.annee)!==String(sa.annee)) S.phase='all'; store.set('nolio_saison',sa.annee); S.pendingHash=hash||'#/tableau'; history.replaceState(null,'',location.pathname+location.search+S.pendingHash); boot(sa); }
 async function loadSeasonData(sa){ S.allData=S.allData||{}; if(S.allData[sa.annee]) return S.allData[sa.annee]; let d=null;
   if(S.saison&&String(S.saison.annee)===String(sa.annee)&&S.data) d=S.data;
   if(!d&&/^https?:/.test(location.protocol)){ try{ const r=await lireDonnees(sa.fichier+'.json'); if(r.ok) d=await r.json(); }catch(e){} }
   if(!d&&!MOI){ try{ d=await loadScriptData(sa.fichier+'.js'); }catch(e){} }
   if(!d&&!MOI){ try{ const l=await idb.get('saison-'+sa.fichier); if(l&&l.texte) d=JSON.parse(l.texte); }catch(e){} }
-  if(d){ applyFamOverrides(d, sa.fichier); applySportOverrides(d, sa.fichier); applyFamNames(d); const byId=new Map(d.calendrier.evenements.map(e=>[e.id,e])); const p=defaultSpecifics(JSON.parse(JSON.stringify(d.parametres))); const sv=store.get('nolio_params_edit:'+sa.fichier); S.allData[sa.annee]={data:d, byId, params: sv&&sv.p? sv.p : p, saison:sa}; }
+  if(d){ applyFamOverrides(d, sa.fichier); applySportOverrides(d, sa.fichier); applyFamNames(d); const byId=new Map(d.calendrier.evenements.map(e=>[e.id,e])); S.allData[sa.annee]={data:d, byId, params: parametresDe(d), saison:sa}; }
   return S.allData[sa.annee]||null; }
 const annee = () => String((S.data&&S.data.meta&&(S.data.meta.saison||(S.data.meta.periode&&S.data.meta.periode.debut||'').slice(0,4)))||'');
 function load(data, name){
@@ -618,8 +618,7 @@ function load(data, name){
   S.data=data; S.file=name||S.file; applyFamOverrides(data, srcKey()); applySportOverrides(data, srcKey()); applyFamNames(data); S.byId=new Map(); S.byDate=new Map();
   (data.calendrier.evenements||[]).forEach(e=>{ S.byId.set(e.id,e); if(!S.byDate.has(e.date)) S.byDate.set(e.date,[]); S.byDate.get(e.date).push(e); });
   S.params0 = defaultSpecifics(JSON.parse(JSON.stringify(data.parametres)));
-  const saved = store.get('nolio_params_edit:'+srcKey());
-  S.params = saved && saved.__src===srcKey() ? saved.p : JSON.parse(JSON.stringify(S.params0));
+  S.params = parametresDe(data);
   if(S.pendingMonth){ S.month=S.pendingMonth; S.pendingMonth=null; }
   S.month = S.month || (()=>{ const last=[...S.byDate.keys()].filter(d=>d<=ymd(new Date())).sort().pop()||data.meta.periode.debut; return last.slice(0,7); })();
   S.loadError=null; S._search=null; if(S.allData&&S.saison) delete S.allData[S.saison.annee];
@@ -686,23 +685,55 @@ function setFam(st,itemId,toFam){
   store.set(k,ov);
 }
 function famEditsCount(fichier){ return Object.keys(store.get(famKey(fichier))||{}).length; }
-function paramsModified(){ return JSON.stringify(S.params)!==JSON.stringify(S.params0); }
 function srcKey(){ return String(S.file||'').replace(/\.(json|js)$/,''); }
-function saveParams(){ store.set('nolio_params_edit:'+srcKey(),{__src:srcKey(),p:S.params}); }
+/* Zones et allures spécifiques : communes à toutes les saisons. La VMA, la FC max et l'allure marathon
+   se règlent par période ; hors période, chaque saison garde les références de son archive. */
+const ZONES_KEY='nolio_zones';
+const paramsModified=()=>!!store.get(ZONES_KEY);
+const copie=o=>JSON.parse(JSON.stringify(o));
+function parametresDe(data){
+  const p=defaultSpecifics(copie(data.parametres)), g=store.get(ZONES_KEY);
+  if(!g) return p;
+  p.zones_allure=g.zones_allure; p.zones_fc=g.zones_fc;
+  const propres=new Map((p.allures_specifiques||[]).map(a=>[a.id,a])), retirees=new Set(g.retirees||[]);
+  const am=propres.get('AM');
+  const communes=g.allures_specifiques.map(a=>a.id!=='AM'? a : am? {...am, nom:a.nom} : {...a, mode:'objectif', temps:p.reference.objectif_marathon.temps, distance_km:42.195});
+  const ids=new Set(communes.map(a=>a.id));
+  p.allures_specifiques=communes.concat([...propres.values()].filter(a=>!ids.has(a.id)&&!retirees.has(a.id)));
+  return p;
+}
+// applique les zones à toutes les saisons déjà chargées
+function rafraichirParametres(){ S._pcache={}; S._search=null; S.params=parametresDe(S.data); Object.values(S.allData||{}).forEach(x=>x.params=parametresDe(x.data)); }
 
 /* ===================== Routeur & coque ===================== */
-const ROUTES=[['tableau','Tableau de bord','◧'],['calendrier','Calendrier','▦'],['catalogue','Catalogue des séances','☰'],['planification','Séances planifiées','⧉'],['itineraires','Itinéraires','⇝'],['objectifs','Objectifs & compétitions','⚑'],['sante','Métriques santé','♥'],['recherche','Recherche','⌕'],['allures','Allures & paramètres','⚙']];
+const ROUTES=[['tableau','Tableau de bord','◧'],['calendrier','Calendrier','▦'],['catalogue','Catalogue des séances','☰'],['planification','Séances planifiées','⧉'],['itineraires','Itinéraires','⇝'],['objectifs','Objectifs','⚑'],['sante','Métriques santé','♥'],['recherche','Recherche','⌕'],['allures','Paramètres','⚙']];
 function route(){ const h=location.hash.replace(/^#\/?/,''); const [r,...rest]=h.split('/'); return {r: r||'tableau', arg: decodeURIComponent(rest.join('/'))}; }
 window.addEventListener('hashchange',()=>{ render(); window.scrollTo(0,0); });
-function menuCompte(){ if(!MOI) return '';
-  const lien=(h,i,l)=>`<a class="nav" href="${h}"><span class="ico">${i}</span>${l}</a>`;
-  return `<div class="compte"><div class="sub">${esc((MOI.prenom+' '+MOI.nom).trim())}</div>${lien('donnees.php','⇅','Mes données')}${lien('compte.php','◉','Mon compte')}${MOI.admin?lien('utilisateurs.php','☰','Utilisateurs'):''}<form method="post" action="deconnexion.php"><input type="hidden" name="csrf" value="${esc(MOI.csrf)}"><button class="btn">Se déconnecter</button></form></div>`; }
+const APP_NOM="Carnet d'entraînement";
+function bandeau(){
+  const lien=(h,i,l)=>`<a href="${h}"><span class="ico">${i}</span>${l}</a>`;
+  const onglet=(cls,h,texte,titre,menu)=>`<div class="onglet ${cls}"><a href="${h}">${texte}</a><details name="menu"><summary aria-label="${titre}" title="${titre}">▾</summary><div class="deroulant">${menu}</div></details></div>`;
+  let onglets='';
+  if(MOI){
+    const nom=esc((MOI.prenom+' '+MOI.nom).trim()||'Mon compte');
+    onglets=`<nav class="onglets">${onglet('on','#/tableau','Entraînement','Accès rapide à l\'entraînement',ROUTES.map(([id,l,i])=>lien('#/'+id,i,l)).join(''))}${onglet('','compte.php',nom,'Gestion du compte',lien('donnees.php','⇅','Mes données')+lien('compte.php','◉','Mon compte')+(MOI.admin?lien('utilisateurs.php','☰','Utilisateurs'):'')+`<form method="post" action="deconnexion.php"><input type="hidden" name="csrf" value="${esc(MOI.csrf)}"><button class="btn">Se déconnecter</button></form>`)}</nav>`;
+  }
+  return `<header class="barre"><a class="marque" href="#/tableau">${APP_NOM}</a>${onglets}</header>`;
+}
+// choix de la saison, en haut à gauche des écrans qui portent sur une seule saison
+function choixSaison(){
+  const p=S.data.meta.periode, court={day:'numeric',month:'short',year:'numeric'};
+  return `<div class="saisonbar"><label for="saisonSel">Saison</label><select id="saisonSel">${SAISONS.map(x=>`<option value="${x.annee}" ${S.saison&&String(S.saison.annee)===String(x.annee)?'selected':''}>${esc(x.libelle||x.annee)}</option>`).join('')}</select><span class="muted small">${esc(fdate(p.debut,court))} → ${esc(fdate(p.fin,court))}</span></div>`;
+}
+document.addEventListener('change',e=>{ if(e.target.id==='saisonSel') changeSaison(e.target.value, location.hash||'#/tableau'); });
+// boutons « Toutes les saisons / une saison » des écrans filtrables
+const filtreSaisons=(id,toutes)=>`<div class="seg" id="${id}"><button data-a="" class="${toutes?'on':''}">Toutes les saisons</button>${SAISONS.map(x=>`<button data-a="${x.annee}" class="${!toutes&&String(x.annee)===annee()?'on':''}">${esc(x.annee)}</button>`).join('')}</div>`;
 function render(){
   const root=$('#root');
   if(!S.data){
-    root.innerHTML = S.loadError && MOI ? `<div class="drop"><h2>Saison indisponible</h2><p class="muted small">${esc(S.loadError)}</p><p><a href="donnees.php">Mes données</a> · <a href="./">Recharger</a></p></div>`
+    root.innerHTML = bandeau() + (S.loadError && MOI ? `<div class="drop"><h2>Saison indisponible</h2><p class="muted small">${esc(S.loadError)}</p><p><a href="donnees.php">Mes données</a> · <a href="./">Recharger</a></p></div>`
       : S.loadError ? `<div class="drop" id="drop"><h2>Ouvrir l'archive</h2><p>Le fichier <span class="mono">${DATA_FILE}</span> n'a pas pu être chargé automatiquement <span class="muted small">(${esc(S.loadError)})</span>.</p><p class="muted small">Place <span class="mono">${DATA_JS}</span> (ou <span class="mono">${DATA_FILE}</span> avec le lanceur) dans le même dossier que index.html, ou choisis le fichier ci-dessous / glisse-le ici : il sera mémorisé pour les prochaines ouvertures.</p><p><input type="file" id="fileIn" accept=".json,.js,application/json"></p>${SAISONS.length>1?`<p class="small">Autre saison : ${SAISONS.map(x=>`<a href="javascript:void 0" data-sa="${x.annee}">${esc(x.libelle||x.annee)}</a>`).join(' · ')}</p>`:''}</div>`
-      : `<div class="drop"><p>Chargement de l'archive…</p></div>`;
+      : `<div class="drop"><p>Chargement de l'archive…</p></div>`);
     document.querySelectorAll('[data-sa]').forEach(a=>a.onclick=()=>changeSaison(a.dataset.sa));
     const fi=$('#fileIn'); if(fi) fi.onchange=e=>e.target.files[0]&&pickFile(e.target.files[0]);
     const dz=$('#drop'); if(dz){ dz.ondragover=e=>{e.preventDefault();dz.classList.add('over');}; dz.ondragleave=()=>dz.classList.remove('over'); dz.ondrop=e=>{e.preventDefault(); dz.classList.remove('over'); const f=e.dataTransfer.files[0]; if(f) pickFile(f);}; }
@@ -710,13 +741,11 @@ function render(){
   }
   const {r,arg}=route();
   const m=S.data.meta;
-  root.innerHTML = `<div class="app"><nav class="side"><h1>${esc(m.titre||'Archive')}</h1><div class="sub">${esc(fdate(m.periode.debut,{day:'numeric',month:'short',year:'numeric'}))} → ${esc(fdate(m.periode.fin,{day:'numeric',month:'short',year:'numeric'}))}</div>
-    <div class="saison"><label class="small muted">Saison</label><select id="saisonSel">${SAISONS.map(x=>`<option value="${x.annee}" ${S.saison&&String(S.saison.annee)===String(x.annee)?'selected':''}>${esc(x.libelle||x.annee)}</option>`).join('')}</select></div>
+  root.innerHTML = bandeau() + `<div class="app"><nav class="side">
     ${ROUTES.map(([id,l,i])=>`<a class="nav ${r===id||(r==='evt'&&id==='calendrier')||(r==='catalogue2'&&id==='catalogue')?'on':''}" href="#/${id}"><span class="ico">${i}</span>${l}</a>`).join('')}
-    <div class="foot">Source : ${esc(m.source||'Nolio')}<br>Extrait le ${esc(new Date(m.extrait_le).toLocaleString('fr-FR'))}${MOI?'':`<br>Fichier : <span class="mono">${esc(S.file)}</span>${S.fromCache?` <span class="muted">(mémorisé le ${esc(new Date(S.fromCache).toLocaleDateString('fr-FR'))})</span>`:''}`}<br>${paramsModified()?'<span class="badge">Paramètres modifiés</span><br>':''}${MOI?'':`<label class="btn" style="display:inline-block;margin-top:8px;font-size:12px">Ouvrir un autre fichier<input type="file" accept=".json,.js" style="display:none" id="fileIn2"></label>`}</div>${menuCompte()}</nav>
+    <div class="foot">Saison ${esc(annee())} affichée<br>Source : ${esc(m.source||'Nolio')}<br>Extrait le ${esc(new Date(m.extrait_le).toLocaleString('fr-FR'))}${MOI?'':`<br>Fichier : <span class="mono">${esc(S.file)}</span>${S.fromCache?` <span class="muted">(mémorisé le ${esc(new Date(S.fromCache).toLocaleDateString('fr-FR'))})</span>`:''}`}<br>${paramsModified()?'<span class="badge">Zones modifiées</span><br>':''}${MOI?'':`<label class="btn" style="display:inline-block;margin-top:8px;font-size:12px">Ouvrir un autre fichier<input type="file" accept=".json,.js" style="display:none" id="fileIn2"></label>`}</div></nav>
     <main id="main"></main></div>`;
   const f2=$('#fileIn2'); if(f2) f2.onchange=e=>e.target.files[0]&&pickFile(e.target.files[0]);
-  $('#saisonSel').onchange=e=>changeSaison(e.target.value);
   const main=$('#main');
   const V={tableau:vDashboard,calendrier:vCalendar,evt:vEvent,catalogue:vCatalogue2,catalogue2:vCatalogue2,itineraires:vRoutes,objectifs:vGoals,sante:vHealth,recherche:vSearch,allures:vPaces,planification:vPlanif,dupliquer:vDup}[r]||vDashboard;
   V(main,arg);
@@ -769,7 +798,7 @@ function vDashboard(main){
   const famName=id=>((S.data.catalogue.familles||[]).find(f=>f.id===id)||{}).nom||id;
   // sensations
   const sens={}; real.forEach(e=>{ const r=(e.ressentis&&e.ressentis.reponses||[]).find(r=>r.question==='Sensation'); if(r&&r.valeur) sens[r.valeur]=(sens[r.valeur]||0)+1; });
-  main.innerHTML = `<div class="top"><div><h2>Tableau de bord de la saison</h2><div class="hint">Volumes, charge et répartition — réalisé comparé au prévu</div></div>${phaseSeg()}</div>
+  main.innerHTML = `${choixSaison()}<div class="top"><div><h2>Tableau de bord de la saison</h2><div class="hint">Volumes, charge et répartition — réalisé comparé au prévu</div></div>${phaseSeg()}</div>
   <div class="grid g4">
     <div class="card kpi"><div class="l">Séances réalisées</div><div class="v">${nf(real.length)}</div><div class="d">${nf(plan.length)} prévues · ${past?nf(linked/past*100):'–'} % des prévues passées réalisées</div></div>
     <div class="card kpi"><div class="l">Distance</div><div class="v">${nf(km)} km</div><div class="d">${nf(dp)} m D+</div></div>
@@ -811,6 +840,7 @@ function evChip(e){
   if(e.planifiee&&!s){ const keep=S.params, per=periodOfEvent(e); let t; try{ if(per) S.params=paramsForPeriod(keep,per); t=planTotals(e.prevu); } finally { S.params=keep; } s=[t.dur?'~'+hms(t.dur):'', t.km?'~'+nf(t.km,1)+' km':''].filter(Boolean).join(' · '); }
   return `<a class="ev ${c}${e.planifiee?' planif':''}" style="${style}" href="#/evt/${encodeURIComponent(e.id)}" data-tip="${e.planifiee?'Séance planifiée (dupliquée)':esc(TYPE_LBL[e.type])}${e.sport?' · '+esc(e.sport):''}<br><b>${esc(e.titre)}</b>${s?'<br>'+esc(s):''}${coachOf(e)?'<br>Coach '+esc(coachOf(e)):''}"><span class="t">${ico}${esc(e.titre)}${link}</span>${s?`<span class="s">${esc(s)}</span>`:''}</a>`;
 }
+const saisonExiste=an=>SAISONS.some(x=>String(x.annee)===String(an));
 function vCalendar(main){
   const [Y,M]=S.month.split('-').map(Number);
   const first=new Date(Y,M-1,1); const start=new Date(first); start.setDate(1-((first.getDay()+6)%7));
@@ -835,11 +865,14 @@ function vCalendar(main){
   const chk=(k,l)=>`<label class="chip" style="cursor:pointer"><input type="checkbox" data-f="${k}" ${F[k]!==false?'checked':''}> ${l}</label>`;
   const mi=M-1;
   main.innerHTML=`<div class="top"><div><h2>Calendrier</h2><div class="hint">Prévu en pointillés, réalisé en plein (✓ relié à une séance prévue, ✗ séance prévue sans activité)</div></div>
-    <div class="row"><button class="btn" id="pm">‹</button><select id="msel">${[...Array(12)].map((_,i)=>`<option value="${i}" ${i===mi?'selected':''}>${MOIS[i]}</option>`).join('')}</select><input type="number" id="ysel" value="${Y}" style="width:80px"><button class="btn" id="nm">›</button></div></div>
+    <div class="row"><button class="btn" id="pm" ${M===1&&!saisonExiste(Y-1)?'disabled':''}>‹</button><select id="msel">${[...Array(12)].map((_,i)=>`<option value="${i}" ${i===mi?'selected':''}>${MOIS[i]}</option>`).join('')}</select><select id="ysel">${[...new Set([...SAISONS.map(x=>Number(x.annee)),Y])].sort().map(y=>`<option ${y===Y?'selected':''}>${y}</option>`).join('')}</select><button class="btn" id="nm" ${M===12&&!saisonExiste(Y+1)?'disabled':''}>›</button></div></div>
     <div class="calbar"><div class="calf">${chk('prevu','Prévues')}${chk('real','Réalisées')}${chk('comp','Compétitions')}${chk('note','Notes')}${chk('quiz','Questionnaires')}${chk('met','Métriques')}</div><div class="calph">${(S.data.phases||[]).map(p=>`<span class="chip" data-tip="${esc(p.nom)}${p.objectif?' — '+esc(p.objectif):''}"><span class="dot" style="background:${p.couleur}"></span>${esc(p.nom.replace(/^Préparation\s+(du\s+|de\s+l'|de\s+la\s+|de\s+)?/i,'').replace(/^./,c=>c.toUpperCase()))} <span class="muted">${fdate(p.debut,{day:'numeric',month:'short'})} → ${fdate(p.fin,{day:'numeric',month:'short'})}</span></span>`).join('')}</div></div>
     <div class="cal"><div class="h"></div>${JOURS.map(j=>`<div class="h">${j}</div>`).join('')}${cells}</div>
     ${monthSummary(Y,M)}`;
-  const go=(y,m)=>{ const d=new Date(y,m,1); S.month=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); vCalendar(main); };
+  const go=(y,m)=>{ const d=new Date(y,m,1), an=d.getFullYear(), mois=an+'-'+String(d.getMonth()+1).padStart(2,'0');
+    if(String(an)===annee()){ S.month=mois; vCalendar(main); return; }
+    if(!saisonExiste(an)) return;
+    S.pendingMonth=mois; changeSaison(an,'#/calendrier'); };
   $('#pm').onclick=()=>go(Y,M-2); $('#nm').onclick=()=>go(Y,M); $('#msel').onchange=e=>go(Y,Number(e.target.value)); $('#ysel').onchange=e=>go(Number(e.target.value),M-1);
   main.querySelectorAll('[data-f]').forEach(c=>c.onchange=()=>{ S.calFilters[c.dataset.f]=c.checked; vCalendar(main); });
 }
@@ -1098,14 +1131,14 @@ function vCatalogue2(main,famSel){
       <div class="decls">${D.map(declBlock).join('')}</div></td></tr>`; };
   const edits=sets.reduce((a,st)=>a+famEditsCount(st.saison.fichier||srcKey()),0);
   main.innerHTML=`<div class="top"><div><h2>Catalogue des séances</h2><div class="hint">Une ligne par séance type ; clic sur une ligne pour le détail (structure, allures, consignes) et pour corriger sa catégorie</div></div>
-    <div class="row"><div class="seg" id="csa"><button data-a="0" class="${!S.catAll?'on':''}">Saison ${esc(annee())}</button><button data-a="1" class="${S.catAll?'on':''}">Toutes les saisons</button></div>
+    <div class="row">${filtreSaisons('csa',S.catAll)}
     <input type="search" id="cq2" placeholder="Filtrer…" value="${esc(q)}"><select id="cf2"><option value="">Toutes les catégories</option>${allFams.map(f=>`<option value="${esc(f.id)}" ${sel===f.id?'selected':''}>${esc(f.nom)}</option>`).join('')}</select>
     ${coaches.length?`<div class="seg" id="cc"><button data-c="" class="${!co?'on':''}">Tous les coachs</button>${coaches.map(c=>`<button data-c="${esc(c)}" class="${co===c?'on':''}">${esc(c)}</button>`).join('')}</div>`:''}
     <div class="seg" id="cdec" data-tip="Regrouper les déclinaisons d'une même séance (préparations, coachs, allures différentes)">${[['1','Déclinaisons regroupées'],['0','Séparées']].map(([v,l])=>`<button data-d="${v}" class="${(dec?'1':'0')===v?'on':''}">${l}</button>`).join('')}</div>
     <div class="seg" id="cst">${[['','Toutes'],['avec','Avec structure'],['sans','Sans structure']].map(([v,l])=>`<button data-s="${v}" class="${cs===v?'on':''}">${l}</button>`).join('')}</div>
     <button class="btn" id="cfoldall">${shown.every(f=>fold.has(f.id))?'Tout déplier':'Tout replier'}</button><button class="btn" id="cexp2">Exporter (JSON)</button></div></div>
     <div style="margin:-4px 0 10px">${paceViewSelect(null)}</div>
-    ${edits?`<p class="small"><span class="moved">${edits} catégorie(s) modifiée(s)</span> <span class="muted">— enregistrées ${lieu()} et appliquées partout (calendrier, catalogue, fiches). Pour les rendre permanentes : « Allures & paramètres » › « Archive en .js » ou « Archive complète », puis remplacer le fichier de la saison.</span></p>`:''}
+    ${edits?`<p class="small"><span class="moved">${edits} catégorie(s) modifiée(s)</span> <span class="muted">— enregistrées ${lieu()} et appliquées partout (calendrier, catalogue, fiches).${MOI?'':' Pour les rendre permanentes : « Paramètres » › « Archive en .js » ou « Archive complète », puis remplacer le fichier de la saison.'}</span></p>`:''}
     ${shown.map(f=>{ const fo=fold.has(f.id) && !sel; const n=f.rows.reduce((a,r)=>a+nOcc(r),0); return `<div class="card fam ${fo?'folded':''}" style="padding-bottom:${fo?14:6}px"><h3><button class="fold" data-fold="${esc(f.id)}" data-tip="${fo?'Déplier':'Replier'} la catégorie">${fo?'▸':'▾'}</button>${S.renFam===f.id?`<input class="renin" id="renin" value="${esc(f.nom)}"><button class="btn" id="renok">OK</button><button class="btn" id="renno">Annuler</button>${famNamesOv()[f.id]?`<button class="btn" id="rendef" data-tip="Nom d'origine : ${esc(FAM_NOMS_DEF[f.id]||'')}">Nom d'origine</button>`:''}`:`${esc(f.nom)}<button class="fold" data-ren="${esc(f.id)}" data-tip="Renommer la catégorie">✎</button>`} <span class="tag">${f.rows.length} séance(s) type</span><span class="small muted">${n} occurrence(s)</span></h3>
       ${fo?'':`<table class="cc ${S.catAll?'all':''}"><colgroup>${S.catAll?'<col class="c-sa">':''}<col class="c-nom"><col class="c-sp"><col class="c-co"><col class="c-du"><col class="c-km"><col class="c-n"><col class="c-pf"></colgroup><tr>${S.catAll?'<th>Saison</th>':''}<th>Séance</th><th>Sport</th><th>Coach</th><th>Durée</th><th>Km</th><th>Fois</th><th>Profil</th></tr>
       ${f.rows.map(r=>withParamsR(r,()=>`<tr class="it ${open===r.key?'open':''}" data-open="${esc(r.key)}">${S.catAll?`<td>${[...new Set((r.decl||[r]).map(d=>d.st.saison.annee))].map(a=>`<span class="tag">${esc(a)}</span>`).join(' ')}</td>`:''}<td><b>${esc(r.nom)}</b> ${r.decl?`<span class="tag decl-t" data-tip="${esc(r.decl.map(d=>d.st.saison.annee+' · '+(coachsOf(d).join(', ')||'?')+' · '+d.nom).join('<br>'))}">${r.decl.length} déclinaisons</span> `:''}${r.item.famille_origine?'<span class="moved">déplacée</span>':''}${r.k==='s'?' <span class="small muted">· sans structure</span>':''}</td><td><span class="chip"><span class="dot" style="background:${sportCol(r.sport)}"></span>${esc(r.sport||'–')}</span></td><td class="small">${esc([...new Set((r.decl||[r]).flatMap(coachsOf))].join(', ')||'–')}</td><td class="mono small">${durTxt(r)}</td><td class="mono small">${kmTxt(r)}</td><td class="mono">${nOcc(r)}</td><td class="pf">${r.k==='v'?profileSVG(r.item.structure,18):''}</td></tr>${open===r.key?(r.decl?detailG(r):detail(r)):''}`)).join('')}</table>`}</div>`; }).join('')}`;
@@ -1131,7 +1164,7 @@ function vCatalogue2(main,famSel){
   main.querySelectorAll('#cc button').forEach(b=>b.onclick=()=>{ S.catCoach=b.dataset.c; rer(); });
   main.querySelectorAll('#cdec button').forEach(b=>b.onclick=()=>{ S.catDecl=b.dataset.d==='1'; store.set('nolio_cat_decl',S.catDecl); rer(); });
   main.querySelectorAll('#cst button').forEach(b=>b.onclick=()=>{ S.catStruct=b.dataset.s; store.set('nolio_cat_struct',S.catStruct); rer(); });
-  main.querySelectorAll('#csa button').forEach(b=>b.onclick=()=>{ S.catAll=b.dataset.a==='1'; store.set('nolio_cat_all',S.catAll); rer(); });
+  main.querySelectorAll('#csa button').forEach(b=>b.onclick=()=>{ const a=b.dataset.a; S.catAll=!a; store.set('nolio_cat_all',S.catAll); if(a&&a!==annee()) changeSaison(a,location.hash); else rer(); });
   main.querySelectorAll('[data-go-saison]').forEach(a=>a.onclick=ev=>{ ev.preventDefault(); changeSaison(a.dataset.goSaison, '#/evt/'+encodeURIComponent(a.dataset.goId)); });
   main.querySelectorAll('[data-dup-saison]').forEach(a=>a.onclick=ev=>{ ev.preventDefault(); changeSaison(a.dataset.dupSaison, '#/dupliquer/'+encodeURIComponent(a.dataset.dupId)); });
 }
@@ -1147,7 +1180,7 @@ function vGoals(main){
   const o=S.data.objectifs||{}; const comps=o[Object.keys(o).find(k=>/^competitions_/.test(k))]||[];
   const today=ymd(new Date());
   const days=d=>Math.round((new Date(d)-new Date(today))/864e5);
-  main.innerHTML=`<div class="top"><div><h2>Objectifs & compétitions</h2><div class="hint">Courses de la saison avec résultats et questionnaires post-course</div></div></div>
+  main.innerHTML=`${choixSaison()}<div class="top"><div><h2>Objectifs</h2><div class="hint">Courses de la saison avec résultats et questionnaires post-course</div></div></div>
   <div class="grid g2"><div class="card"><h3>Phases clés</h3>${(S.data.phases||[]).map(p=>{ const ev=S.data.calendrier.evenements.filter(e=>e.phase===p.id&&isReal(e)); return `<div style="border-left:4px solid ${p.couleur};padding:6px 12px;margin-bottom:10px"><b>${esc(p.nom)}</b> <span class="muted small">${fdate(p.debut,{day:'numeric',month:'long'})} → ${fdate(p.fin,{day:'numeric',month:'long'})}</span><div class="small">${esc(p.objectif||'')}</div><div class="small muted">${ev.length} séances réalisées · ${nf(ev.reduce((a,e)=>a+(e.realise.distance_km||0),0))} km · ${nf(ev.reduce((a,e)=>a+(e.realise.denivele_pos_m||0),0))} m D+ · ${hhmm(ev.reduce((a,e)=>a+(e.realise.duree_s||0),0))}</div></div>`; }).join('')}</div>
   <div class="card"><h3>Objectifs suivants (Nolio)</h3>${(o.objectifs_suivants_nolio||[]).map(g=>`<div class="row" style="margin:6px 0"><span class="chip">🏁 ${esc(g.nom)}</span><span class="muted small">${g.date?fdate(g.date,{day:'numeric',month:'long',year:'numeric'}):''}</span><span class="spacer"></span>${g.date?`<span class="tag">J${days(g.date)>=0?'-':'+'}${Math.abs(days(g.date))}</span>`:''}</div>`).join('')||'<p class="muted">Aucun.</p>'}</div></div>
   <div class="card"><h3>Compétitions ${esc((S.data.meta.periode.debut||'').slice(0,4))}</h3><div class="tl">${comps.map(c=>{ const r=c.resultat; const q=r?postRaceQuiz(c.date):null; const ph=(S.data.phases||[]).find(p=>p.id===c.phase);
@@ -1170,6 +1203,7 @@ function healthSeries(){
 }
 function vHealth(main){
   const H=healthSeries(); const keys=Object.keys(H).sort((a,b)=>H[b].length-H[a].length);
+  if(!keys.length){ main.innerHTML=`${choixSaison()}<div class="top"><div><h2>Métriques santé</h2></div></div><div class="card"><p class="muted">Aucune métrique pour cette saison.</p></div>`; return; }
   const pref=['FC Repos','Score Sommeil','Sommeil','Poids','Garmin Body Battery','Nombre de pas','Taux de masse grasse','FC Réserve'];
   if(!S.healthKey||!H[S.healthKey]) S.healthKey=pref.find(k=>H[k])||keys[0];
   const k=S.healthKey; const pts=H[k]||[];
@@ -1179,7 +1213,7 @@ function vHealth(main){
   // par mois
   const byM={}; pts.forEach(p=>{ const m=p.d.slice(0,7); (byM[m]=byM[m]||[]).push(p.v); });
   // corrélation simple avec la charge de la veille
-  main.innerHTML=`<div class="top"><div><h2>Métriques santé</h2><div class="hint">${Object.values(H).reduce((a,b)=>Math.max(a,b.length),0)} jours de métriques (montre / balance) — moyenne mobile sur 7 jours</div></div>
+  main.innerHTML=`${choixSaison()}<div class="top"><div><h2>Métriques santé</h2><div class="hint">${Object.values(H).reduce((a,b)=>Math.max(a,b.length),0)} jours de métriques (montre / balance) — moyenne mobile sur 7 jours</div></div>
     <select id="hk">${keys.map(x=>`<option ${x===k?'selected':''}>${esc(x)}</option>`).join('')}</select></div>
     <div class="grid g4">${pref.filter(x=>H[x]).slice(0,4).map(x=>{ const a=H[x]; const last=a[a.length-1]; const avg=a.reduce((s,p)=>s+p.v,0)/a.length; const isD=/:/.test(last.raw); const f=v=>isD?`${Math.floor(v)}h${String(Math.round(v%1*60)).padStart(2,'0')}`:nf(v,Math.abs(v)<20?1:0); return `<a class="card kpi" href="javascript:void 0" data-k="${esc(x)}"><div class="l">${esc(x)}</div><div class="v">${esc(f(avg))}</div><div class="d">moyenne · dernier ${esc(last.raw)} (${fdate(last.d,{day:'numeric',month:'short'})})</div></a>`; }).join('')}</div>
     <div class="card"><h3>${esc(k)}</h3>${lineChart({points:pts,fmt,yLabel:unit,color:'#c0392b'})}</div>
@@ -1191,9 +1225,11 @@ function vHealth(main){
 }
 
 /* ===================== Vue : Recherche ===================== */
-function searchIndex(){
-  if(S._search) return S._search;
-  S._search=S.data.calendrier.evenements.filter(e=>e.type!=='metriques_quotidiennes'&&e.type!=='questionnaire_prevu').map(e=>{
+const INDEX=new WeakMap(); // index des autres saisons
+function searchIndex(data=S.data){
+  const courant=data===S.data, deja=courant? S._search : INDEX.get(data);
+  if(deja) return deja;
+  const index=data.calendrier.evenements.filter(e=>e.type!=='metriques_quotidiennes'&&e.type!=='questionnaire_prevu').map(e=>{
     const parts=[['Titre',e.titre]]; if(e.titre_origine) parts.push(['Titre d\'origine (feuille)',e.titre_origine]);
     if(e.prevu&&e.prevu.commentaire_coach) parts.push(['Consignes coach',e.prevu.commentaire_coach]);
     if(e.ressentis&&e.ressentis.commentaire&&e.ressentis.commentaire.texte) parts.push(['Commentaire',e.ressentis.commentaire.texte]);
@@ -1203,27 +1239,34 @@ function searchIndex(){
     if(e.ressentis) (e.ressentis.reponses||[]).forEach(r=>parts.push([r.question,String(r.valeur??'')]));
     return {e, parts:parts.filter(p=>p[1]).map(([l,t])=>({l,t,n:norm(t)}))};
   });
-  return S._search;
+  if(courant) S._search=index; else INDEX.set(data,index);
+  return index;
 }
 function snippet(t,q){ const n=norm(t); const i=n.indexOf(q); if(i<0) return esc(t.slice(0,160)); const a=Math.max(0,i-70), b=Math.min(t.length,i+q.length+110); return (a>0?'…':'')+esc(t.slice(a,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length,b))+(b<t.length?'…':''); }
 function vSearch(main){
+  const toutes=S.searchAll;
+  if(toutes){ const manque=SAISONS.filter(sa=>String(sa.annee)!==annee()&&!(S.allData&&S.allData[sa.annee]));
+    if(manque.length&&!S._chargeRecherche){ main.innerHTML='<p class="muted">Chargement des saisons…</p>'; S._chargeRecherche=true; Promise.all(manque.map(loadSeasonData)).then(r=>{ S._chargeRecherche=r.some(x=>!x); if(route().r==='recherche') vSearch($('#main')); S._chargeRecherche=false; }); return; } }
+  const jeux=toutes? SAISONS.map(sa=>String(sa.annee)===annee()? S.data : S.allData&&S.allData[sa.annee]&&S.allData[sa.annee].data).filter(Boolean) : [S.data];
   const q=norm(S.search.trim());
   const groups={all:'Tout',seance:'Séances',comp:'Compétitions',note:'Notes',quiz:'Questionnaires',msg:'Échanges'};
   const tOk=(e,p)=> S.searchType==='all' || (S.searchType==='seance'&&/seance/.test(e.type)) || (S.searchType==='comp'&&/competition/.test(e.type)) || (S.searchType==='note'&&e.type==='note') || (S.searchType==='quiz'&&/questionnaire/.test(e.type)) || (S.searchType==='msg'&&/^Message/.test(p.l));
   let res=[];
-  if(q.length>=2){ for(const it of searchIndex()){ if(!inPhase(it.e)) continue; const hits=it.parts.filter(p=>p.n.includes(q)&&tOk(it.e,p)); if(hits.length) res.push({e:it.e,hits}); } }
-  res.sort((a,b)=>a.e.date.localeCompare(b.e.date));
-  main.innerHTML=`<div class="top"><div><h2>Recherche plein texte</h2><div class="hint">Titres, consignes du coach, commentaires, échanges, notes et réponses aux questionnaires</div></div>${phaseSeg()}</div>
+  if(q.length>=2){ for(const data of jeux) for(const it of searchIndex(data)){ if(!toutes&&!inPhase(it.e)) continue; const hits=it.parts.filter(p=>p.n.includes(q)&&tOk(it.e,p)); if(hits.length) res.push({e:it.e,hits,autre:data===S.data?'':String(data.meta.periode.debut).slice(0,4)}); } }
+  res.sort((a,b)=>a.e.date.localeCompare(b.e.date)*(toutes?-1:1));
+  main.innerHTML=`<div class="top"><div><h2>Recherche plein texte</h2><div class="hint">Titres, consignes du coach, commentaires, échanges, notes et réponses aux questionnaires</div></div><div class="row">${filtreSaisons('rs',toutes)}${toutes?'':phaseSeg()}</div></div>
     <div class="card"><div class="row"><input type="search" id="sq" placeholder="ex. mollet, gel, côte, allure marathon…" value="${esc(S.search)}" style="flex:1;min-width:240px;font-size:15px;padding:9px 12px" autofocus><div class="seg" id="st">${Object.entries(groups).map(([k,l])=>`<button data-k="${k}" class="${S.searchType===k?'on':''}">${l}</button>`).join('')}</div></div>
     <p class="small muted" style="margin:8px 0 0">${q.length<2?'Saisis au moins 2 caractères.':`${res.length} résultat(s)`}</p></div>
-    ${res.slice(0,300).map(r=>`<div class="card" style="padding:12px 16px"><div class="row"><a href="#/evt/${encodeURIComponent(r.e.id)}"><b>${esc(r.e.titre)}</b></a><span class="muted small">${fdate(r.e.date,{day:'numeric',month:'long'})}</span><span class="tag">${esc(TYPE_LBL[r.e.type]||r.e.type)}</span>${r.e.sport?`<span class="chip"><span class="dot" style="background:${sportCol(r.e.sport)}"></span>${esc(r.e.sport)}</span>`:''}</div>${r.hits.slice(0,4).map(h=>`<div class="small" style="margin-top:6px"><span class="muted">${esc(h.l)} :</span> ${snippet(h.t,q)}</div>`).join('')}</div>`).join('')}`;
+    ${res.slice(0,300).map(r=>`<div class="card" style="padding:12px 16px"><div class="row"><a href="#/evt/${encodeURIComponent(r.e.id)}" ${r.autre?`data-go-saison="${esc(r.autre)}" data-go-id="${esc(r.e.id)}"`:''}><b>${esc(r.e.titre)}</b></a><span class="muted small">${fdate(r.e.date,{day:'numeric',month:'long',year:toutes?'numeric':undefined})}</span><span class="tag">${esc(TYPE_LBL[r.e.type]||r.e.type)}</span>${r.e.sport?`<span class="chip"><span class="dot" style="background:${sportCol(r.e.sport)}"></span>${esc(r.e.sport)}</span>`:''}</div>${r.hits.slice(0,4).map(h=>`<div class="small" style="margin-top:6px"><span class="muted">${esc(h.l)} :</span> ${snippet(h.t,q)}</div>`).join('')}</div>`).join('')}`;
   const inp=$('#sq'); inp.oninput=e=>{ S.search=e.target.value; const pos=e.target.selectionStart; vSearch(main); const n=$('#sq'); n.focus(); n.setSelectionRange(pos,pos); };
   if(document.activeElement!==inp && !S.search) inp.focus();
   document.querySelectorAll('#st button').forEach(b=>b.onclick=()=>{ S.searchType=b.dataset.k; vSearch(main); });
   bindPhaseSeg(()=>vSearch(main));
+  main.querySelectorAll('#rs button').forEach(b=>b.onclick=()=>{ const a=b.dataset.a; S.searchAll=!a; if(a&&a!==annee()) changeSaison(a,'#/recherche'); else vSearch(main); });
+  main.querySelectorAll('[data-go-saison]').forEach(x=>x.onclick=ev=>{ ev.preventDefault(); changeSaison(x.dataset.goSaison,'#/evt/'+encodeURIComponent(x.dataset.goId)); });
 }
 
-/* ===================== Vue : Allures & paramètres ===================== */
+/* ===================== Vue : Paramètres ===================== */
 function computedParams(){
   const p=JSON.parse(JSON.stringify(S.params));
   p.zones_allure.forEach(z=>{ const r=zonePace(z.id,S.params); z.valeurs_calculees={vitesse_kmh:[+r.lo.toFixed(2),+r.hi.toFixed(2)], allure_min_km:{lente:r.lente,rapide:r.rapide}}; });
@@ -1234,75 +1277,76 @@ function computedParams(){
 }
 function download(name,obj){ const b=new Blob([JSON.stringify(obj,null,1)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},500); }
 function vPaces(main){
-  const P=S.params, P0=S.params0;
-  const ref=P.reference;
-  const z0=id=>zonePace(id,P0), f0=id=>fcRange(id,P0);
-  const delta=(a,b)=>{ const s=toSec(a)-toSec(b); return s? `<span class="${s<0?'ok':'ko'} small">${s>0?'+':''}${s}s</span>`:''; };
-  const varSel=S.paceVar|| ((S.data.catalogue.familles||[]).flatMap(f=>f.variantes)[0]||{}).id;
-  const allV=(S.data.catalogue.familles||[]).flatMap(f=>f.variantes.map(v=>({...v,fam:f.nom})));
-  const V=allV.find(v=>v.id===varSel);
-  main.innerHTML=`<div class="top"><div><h2>Allures & paramètres</h2><div class="hint">Historique des allures par période de préparation, puis paramètres de base de la saison (zones, allures spécifiques).</div></div>
-    <div class="row">${paramsModified()?'<span class="badge">Modifié (enregistré '+lieu()+')</span>':''}<button class="btn" id="reset">Revenir aux valeurs ${annee()}</button></div></div>
+  const manque=SAISONS.filter(sa=>String(sa.annee)!==annee()&&!(S.allData&&S.allData[sa.annee]));
+  if(manque.length&&!S._chargeAllures){ main.innerHTML='<p class="muted">Chargement des saisons…</p>'; S._chargeAllures=true; Promise.all(manque.map(loadSeasonData)).then(()=>{ if(route().r==='allures') vPaces($('#main')); S._chargeAllures=false; }); return; }
+  // les zones communes partent de celles de la saison la plus récente
+  const derniere=SAISONS[0]&&String(SAISONS[0].annee)!==annee()&&S.allData&&S.allData[SAISONS[0].annee];
+  const data=derniere? derniere.data : S.data;
+  const P=parametresDe(data);
+  const garde=S.params; S.params=P;
+  try{ pageAllures(main, data, P); } finally { S.params=garde; }
+}
+function pageAllures(main, data, P){
+  const modif=paramsModified(), origine=defaultSpecifics(copie(data.parametres));
+  const actuel=S.allures&&S.allures.actuel;
+  const R=actuel? paramsForPeriod(P,actuel) : P; // valeurs affichées : références actuelles
+  const allV=(data.catalogue.familles||[]).flatMap(f=>f.variantes.map(v=>({...v,fam:f.nom})));
+  const V=allV.find(v=>v.id===S.paceVar)||allV[0];
+  const apercu=()=>{ const k=S.params; S.params=R; try{ return V?`<div style="margin-top:12px">${profileSVG(V.structure)}</div><div style="margin-top:10px">${renderStruct(V.structure)}</div>`:''; } finally { S.params=k; } };
+  const o=(v)=>modif? `<td class="mono small muted">${v||''}</td>` : '';
+  const th=modif? '<th>D\'origine</th>' : '';
+  main.innerHTML=`<div class="top"><div><h2>Paramètres</h2><div class="hint">Les allures évoluent par période de préparation ; les zones et allures spécifiques sont communes à toutes.</div></div>
+    ${modif?`<div class="row"><span class="badge">Zones modifiées (enregistré ${lieu()})</span><button class="btn" id="reset">Annuler mes modifications des zones</button></div>`:''}</div>
   ${alluresHistoryCard()}
-  <h3 style="margin:18px 0 4px">Paramètres de base de la saison ${esc(annee())}</h3><p class="small muted" style="margin:0 0 10px">Zones (% VMA, % FC max) et allures spécifiques. Pour une séance située dans une période, la VMA, la FC max et l'allure marathon sont celles de la période (tableau ci-dessus) ; ces valeurs de base servent hors période.</p>
-  <div class="grid g3">
-    <div class="card"><h3>Références</h3>
-      <div class="row" style="margin:8px 0"><label style="min-width:150px">VMA (km/h)</label><input type="number" step="0.1" id="vma" value="${ref.vma_kmh}"><span class="muted small">${annee()} : ${P0.reference.vma_kmh}</span></div>
-      <div class="row" style="margin:8px 0"><label style="min-width:150px">FC max (bpm)</label><input type="number" step="1" id="fcm" value="${ref.fc_max_bpm}"><span class="muted small">${annee()} : ${P0.reference.fc_max_bpm}</span></div>
-      <div class="row" style="margin:8px 0"><label style="min-width:150px">Objectif marathon</label><input type="text" id="mar" value="${esc((P.allures_specifiques.find(a=>a.id==='AM')||{}).temps||ref.objectif_marathon.temps)}" style="width:90px"><span class="muted small">h:mm:ss — ${annee()} : ${esc(P0.reference.objectif_marathon.temps)}</span></div>
-      <p class="small muted">${esc(P.description||'')}</p></div>
-    <div class="card" style="grid-column:span 2"><h3>Zones d'allure (% VMA)</h3><table class="t edit"><tr><th>Zone</th><th>Nom</th><th>% VMA bas</th><th>% VMA haut</th><th>Allure</th><th>Vitesse</th><th>${annee()}</th></tr>
-      ${P.zones_allure.map((z,i)=>{ const r=zonePace(z.id), r0=z0(z.id); return `<tr><td><div class="zonecell"><span class="sw" style="background:${z.couleur}"></span><b>${z.id}</b></div></td><td><input type="text" data-zn="${i}" value="${esc(z.nom)}" style="width:190px"></td><td><input type="number" data-zl="${i}" value="${z.pct_vma[0]}"></td><td><input type="number" data-zh="${i}" value="${z.pct_vma[1]}"></td><td class="mono"><b>${r.lente} → ${r.rapide}</b> /km</td><td class="mono">${nf(r.lo,1)}–${nf(r.hi,1)} km/h</td><td class="mono small muted">${r0?`${r0.lente} → ${r0.rapide} ${delta(r.rapide,r0.rapide)}`:''}</td></tr>`; }).join('')}</table></div>
-  </div>
+  <h3 style="margin:18px 0 4px">Zones et allures spécifiques</h3><p class="small muted" style="margin:0 0 10px">Les allures et fréquences affichées ici correspondent aux références actuelles (VMA ${nf(R.reference.vma_kmh,1)} km/h, FC max ${esc(R.reference.fc_max_bpm)} bpm). La VMA, la FC max et l'allure marathon se règlent dans le tableau des périodes ; une séance hors période garde les références relevées pour son année.</p>
+  <div class="card"><h3>Zones d'allure (% VMA)</h3><div class="scroll"><table class="t edit"><tr><th>Zone</th><th>Nom</th><th>% VMA bas</th><th>% VMA haut</th><th>Allure</th><th>Vitesse</th>${th}</tr>
+      ${P.zones_allure.map((z,i)=>{ const r=zonePace(z.id,R), z0=(origine.zones_allure||[]).find(x=>x.id===z.id); return `<tr><td><div class="zonecell"><span class="sw" style="background:${z.couleur}"></span><b>${z.id}</b></div></td><td><input type="text" data-zn="${i}" value="${esc(z.nom)}" style="width:190px"></td><td><input type="number" data-zl="${i}" value="${z.pct_vma[0]}"></td><td><input type="number" data-zh="${i}" value="${z.pct_vma[1]}"></td><td class="mono"><b>${r.lente} → ${r.rapide}</b> /km</td><td class="mono">${nf(r.lo,1)}–${nf(r.hi,1)} km/h</td>${o(z0&&z0.pct_vma.join('–')+' %')}</tr>`; }).join('')}</table></div></div>
   <div class="grid g2">
-    <div class="card"><h3>Zones cardiaques (% FC max)</h3><table class="t edit"><tr><th>Zone</th><th>% bas</th><th>% haut</th><th>bpm</th><th>${annee()}</th></tr>
-      ${P.zones_fc.map((z,i)=>{ const r=fcRange(z.id), r0=f0(z.id); return `<tr><td><div class="zonecell"><span class="sw" style="background:${z.couleur}"></span><b>${z.id}</b></div></td><td><input type="number" data-fl="${i}" value="${z.pct_fc_max[0]}"></td><td><input type="number" data-fh="${i}" value="${z.pct_fc_max[1]}"></td><td class="mono"><b>${r.lo}–${r.hi}</b></td><td class="mono small muted">${r0?`${r0.lo}–${r0.hi}`:''} ${z.valeurs_2026_bpm?`(Nolio ${z.valeurs_2026_bpm.join('–')})`:''}</td></tr>`; }).join('')}</table></div>
-    <div class="card"><h3>Allures spécifiques</h3><table class="t edit"><tr><th>Id</th><th>Nom</th><th>Calcul</th><th>Allure</th><th></th></tr>
-      ${P.allures_specifiques.map((a,i)=>{ const v=specPace(a.id); return `<tr><td><input type="text" data-ai="${i}" value="${esc(a.id)}" style="width:70px"></td><td><input type="text" data-an="${i}" value="${esc(a.nom)}" style="width:170px"></td><td><select data-am="${i}">${['objectif','decalage','pct_vma','fixe'].map(m=>`<option value="${m}" ${a.mode===m?'selected':''}>${{objectif:'Temps objectif',decalage:'Décalage',pct_vma:'% VMA',fixe:'Allure fixe'}[m]}</option>`).join('')}</select>
+    <div class="card"><h3>Zones cardiaques (% FC max)</h3><div class="scroll"><table class="t edit"><tr><th>Zone</th><th>% bas</th><th>% haut</th><th>bpm</th>${th}</tr>
+      ${P.zones_fc.map((z,i)=>{ const r=fcRange(z.id,R), z0=(origine.zones_fc||[]).find(x=>x.id===z.id); return `<tr><td><div class="zonecell"><span class="sw" style="background:${z.couleur}"></span><b>${z.id}</b></div></td><td><input type="number" data-fl="${i}" value="${z.pct_fc_max[0]}"></td><td><input type="number" data-fh="${i}" value="${z.pct_fc_max[1]}"></td><td class="mono"><b>${r.lo}–${r.hi}</b></td>${o(z0&&z0.pct_fc_max.join('–')+' %')}</tr>`; }).join('')}</table></div></div>
+    <div class="card"><h3>Allures spécifiques</h3><div class="scroll"><table class="t edit"><tr><th>Id</th><th>Nom</th><th>Calcul</th><th>Allure</th><th></th></tr>
+      ${P.allures_specifiques.map((a,i)=>{ const v=specPace(a.id,R), am=a.id==='AM'; return `<tr><td><input type="text" data-ai="${i}" value="${esc(a.id)}" style="width:70px" ${am?'disabled':''}></td><td><input type="text" data-an="${i}" value="${esc(a.nom)}" style="width:170px"></td><td>${am?'<span class="small muted">allure marathon de la période</span>':`<select data-am="${i}">${['objectif','decalage','pct_vma','fixe'].map(m=>`<option value="${m}" ${a.mode===m?'selected':''}>${{objectif:'Temps objectif',decalage:'Décalage',pct_vma:'% VMA',fixe:'Allure fixe'}[m]}</option>`).join('')}</select>
         ${a.mode==='objectif'?` <input type="text" data-at="${i}" value="${esc(a.temps||'')}" style="width:80px" title="temps"> sur <input type="number" step="0.001" data-ad="${i}" value="${esc(a.distance_km||'')}" style="width:80px"> km`:''}
         ${a.mode==='decalage'?` <select data-ab="${i}">${P.allures_specifiques.filter(b=>b.id!==a.id).map(b=>`<option ${a.base===b.id?'selected':''}>${esc(b.id)}</option>`).join('')}</select> + <input type="number" data-ao="${i}" value="${a.decalage_s||0}" style="width:60px"> s/km`:''}
         ${a.mode==='pct_vma'?` <input type="number" data-ap="${i}" value="${a.pct||80}" style="width:70px"> %`:''}
-        ${a.mode==='fixe'?` <input type="text" data-af="${i}" value="${esc(a.allure||'')}" style="width:70px"> /km`:''}</td>
-        <td class="mono"><b>${v?paceStr(v):'–'}</b>/km</td><td>${i>1?`<button class="btn small" data-adel="${i}">✕</button>`:''}</td></tr>`; }).join('')}</table>
+        ${a.mode==='fixe'?` <input type="text" data-af="${i}" value="${esc(a.allure||'')}" style="width:70px"> /km`:''}`}</td>
+        <td class="mono"><b>${v?paceStr(v):'–'}</b>/km</td><td>${am?'':`<button class="btn small" data-adel="${i}">✕</button>`}</td></tr>`; }).join('')}</table></div>
       <div class="row" style="margin-top:8px"><button class="btn" id="addSpec">+ Ajouter une allure (ex. AS10, AS21, allure trail)</button></div></div>
   </div>
-  <div class="card"><div class="row"><h3 style="margin:0">Aperçu d'une séance avec ces paramètres</h3><span class="spacer"></span><select id="pv">${allV.map(v=>`<option value="${esc(v.id)}" ${v.id===varSel?'selected':''}>${esc(v.fam)} — ${esc(v.nom)} (${esc(v.id)})</option>`).join('')}</select></div>
-    ${V?`<div style="margin-top:12px">${profileSVG(V.structure)}</div><div style="margin-top:10px">${renderStruct(V.structure)}</div>`:''}</div>
-  <div class="card"><h3>Exporter pour la saison prochaine</h3><div class="row">
-    <button class="btn primary" id="ex1">Paramètres (parametres_saison.json)</button>
-    <button class="btn" id="ex2">Catalogue avec allures calculées</button>
-    <button class="btn" id="ex3">Archive complète avec ces paramètres</button>
-    <button class="btn" id="ex4" data-tip="Fichier à placer à côté de index.html : l'interface le charge directement au double-clic, sans serveur">Archive en .js (ouverture directe)</button>
-    <label class="btn">Importer des paramètres…<input type="file" id="imp" accept=".json" style="display:none"></label></div>
-    <p class="small muted">Les modifications sont conservées ${lieu()} jusqu'à « Revenir aux valeurs ${annee()} ». L'archive exportée reprend toutes les données de ${esc(S.file)} avec la section <span class="mono">parametres</span> remplacée.</p></div>`;
-  const upd=()=>{ saveParams(); S._search=null; S._pcache={}; vPaces(main); renderSideBadge(); };
-  bindAlluresHistory(main, ()=>vPaces(main));
+  <div class="card"><div class="row"><h3 style="margin:0">Aperçu d'une séance avec les références actuelles</h3><span class="spacer"></span><select id="pv">${allV.map(v=>`<option value="${esc(v.id)}" ${V&&v.id===V.id?'selected':''}>${esc(v.fam)} — ${esc(v.nom)} (${esc(v.id)})</option>`).join('')}</select></div>
+    ${apercu()}</div>
+  <div class="card"><h3>Exporter / importer</h3><div class="row">
+    <button class="btn primary" id="ex1">Exporter les zones et allures (JSON)</button>
+    <label class="btn">Importer des zones…<input type="file" id="imp" accept=".json" style="display:none"></label>
+    ${MOI?'':`<button class="btn" id="ex3">Archive complète avec ces zones</button><button class="btn" id="ex4" data-tip="Fichier à placer à côté de index.html : l'interface le charge directement au double-clic, sans serveur">Archive en .js (ouverture directe)</button>`}</div></div>`;
+  const retirees=new Set((store.get(ZONES_KEY)||{}).retirees||[]);
+  const redessiner=()=>{ rafraichirParametres(); vPaces(main); renderSideBadge(); };
+  const upd=()=>{ P.allures_specifiques.forEach(a=>retirees.delete(a.id)); store.set(ZONES_KEY,{zones_allure:P.zones_allure, zones_fc:P.zones_fc, allures_specifiques:P.allures_specifiques, retirees:[...retirees]}); redessiner(); };
+  bindAlluresHistory(main, ()=>{ S._pcache={}; vPaces(main); });
   const bindNum=(attr,fn)=>main.querySelectorAll(`[${attr}]`).forEach(inp=>inp.onchange=()=>{ fn(Number(inp.getAttribute(attr)), inp.value); upd(); });
-  $('#vma').onchange=e=>{ const v=Number(e.target.value); if(v>0){ P.reference.vma_kmh=v; upd(); } };
-  $('#fcm').onchange=e=>{ const v=Number(e.target.value); if(v>0){ P.reference.fc_max_bpm=v; upd(); } };
-  $('#mar').onchange=e=>{ if(!toSec(e.target.value)) return alert('Format attendu h:mm:ss'); P.reference.objectif_marathon.temps=e.target.value; const am=P.allures_specifiques.find(a=>a.id==='AM'); if(am&&am.mode==='objectif') am.temps=e.target.value; upd(); };
   bindNum('data-zn',(i,v)=>P.zones_allure[i].nom=v); bindNum('data-zl',(i,v)=>P.zones_allure[i].pct_vma[0]=Number(v)); bindNum('data-zh',(i,v)=>P.zones_allure[i].pct_vma[1]=Number(v));
   bindNum('data-fl',(i,v)=>P.zones_fc[i].pct_fc_max[0]=Number(v)); bindNum('data-fh',(i,v)=>P.zones_fc[i].pct_fc_max[1]=Number(v));
-  bindNum('data-ai',(i,v)=>P.allures_specifiques[i].id=v.trim()); bindNum('data-an',(i,v)=>P.allures_specifiques[i].nom=v);
+  bindNum('data-ai',(i,v)=>{ const id=v.trim(); if(!id||P.allures_specifiques.some((a,j)=>j!==i&&a.id===id)) return; retirees.add(P.allures_specifiques[i].id); P.allures_specifiques[i].id=id; }); bindNum('data-an',(i,v)=>P.allures_specifiques[i].nom=v);
   bindNum('data-am',(i,v)=>{ const a=P.allures_specifiques[i]; a.mode=v; if(v==='objectif'){a.temps=a.temps||'1:30:00';a.distance_km=a.distance_km||21.097;} if(v==='decalage'){a.base=a.base||'AM';a.decalage_s=a.decalage_s||0;} if(v==='pct_vma') a.pct=a.pct||85; if(v==='fixe') a.allure=a.allure||'4:30'; });
-  bindNum('data-at',(i,v)=>{ P.allures_specifiques[i].temps=v; if(P.allures_specifiques[i].id==='AM') P.reference.objectif_marathon.temps=v; }); bindNum('data-ad',(i,v)=>P.allures_specifiques[i].distance_km=Number(v));
+  bindNum('data-at',(i,v)=>P.allures_specifiques[i].temps=v); bindNum('data-ad',(i,v)=>P.allures_specifiques[i].distance_km=Number(v));
   bindNum('data-ab',(i,v)=>P.allures_specifiques[i].base=v); bindNum('data-ao',(i,v)=>P.allures_specifiques[i].decalage_s=Number(v));
   bindNum('data-ap',(i,v)=>P.allures_specifiques[i].pct=Number(v)); bindNum('data-af',(i,v)=>P.allures_specifiques[i].allure=v);
-  main.querySelectorAll('[data-adel]').forEach(b=>b.onclick=()=>{ P.allures_specifiques.splice(Number(b.dataset.adel),1); upd(); });
-  $('#addSpec').onclick=()=>{ P.allures_specifiques.push({id:'AS'+(P.allures_specifiques.length+1),nom:'Nouvelle allure',mode:'objectif',temps:'0:40:00',distance_km:10}); upd(); };
-  $('#reset').onclick=()=>{ if(!confirm('Revenir aux paramètres '+annee()+' ?')) return; S.params=JSON.parse(JSON.stringify(S.params0)); store.del('nolio_params_edit:'+srcKey()); upd(); };
+  main.querySelectorAll('[data-adel]').forEach(b=>b.onclick=()=>{ const [a]=P.allures_specifiques.splice(Number(b.dataset.adel),1); retirees.add(a.id); upd(); });
+  $('#addSpec').onclick=()=>{ let n=P.allures_specifiques.length+1; while(P.allures_specifiques.some(a=>a.id==='AS'+n)) n++; P.allures_specifiques.push({id:'AS'+n,nom:'Nouvelle allure',mode:'objectif',temps:'0:40:00',distance_km:10}); upd(); };
+  if($('#reset')) $('#reset').onclick=()=>{ if(!confirm('Rétablir les zones et allures spécifiques d\'origine ? Le tableau des périodes n\'est pas modifié.')) return; store.del(ZONES_KEY); redessiner(); };
   $('#pv').onchange=e=>{ S.paceVar=e.target.value; vPaces(main); };
-  $('#ex1').onclick=()=>download('parametres_saison.json', computedParams());
-  $('#ex2').onclick=()=>download('catalogue_seances_parametre.json', exportCatalogue());
-  $('#ex3').onclick=()=>{ const a=JSON.parse(JSON.stringify(S.data)); a.parametres=computedParams(); a.meta={...a.meta, parametres_modifies_le:new Date().toISOString()}; download(S.file.replace(/\.(json|js)$/,'')+'_parametres_maj.json', a); };
-  $('#ex4').onclick=()=>{ const a=JSON.parse(JSON.stringify(S.data)); if(paramsModified()){ a.parametres=computedParams(); a.meta={...a.meta, parametres_modifies_le:new Date().toISOString()}; } const b=new Blob(['window.NOLIO_ARCHIVE = '+JSON.stringify(a)+';'],{type:'text/javascript'}); const l=document.createElement('a'); l.href=URL.createObjectURL(b); l.download=srcKey()+'.js'; document.body.appendChild(l); l.click(); setTimeout(()=>{URL.revokeObjectURL(l.href); l.remove();},500); };
-  $('#imp').onchange=e=>{ const f=e.target.files[0]; if(!f) return; const fr=new FileReader(); fr.onload=()=>{ try{ const j=JSON.parse(fr.result); const p=j.parametres||j; if(!p.zones_allure||!p.reference) throw new Error('pas de zones_allure / reference'); S.params=defaultSpecifics(p); upd(); }catch(err){ alert('Paramètres illisibles : '+err.message); } }; fr.readAsText(f); };
+  const avec=fn=>{ const k=S.params; S.params=R; try{ return fn(); } finally { S.params=k; } };
+  $('#ex1').onclick=()=>download('parametres_zones.json', avec(computedParams));
+  const archive=()=>{ const a=copie(S.data); if(paramsModified()){ a.parametres=parametresDe(S.data); a.meta={...a.meta, parametres_modifies_le:new Date().toISOString()}; } return a; };
+  if($('#ex3')) $('#ex3').onclick=()=>download(S.file.replace(/\.(json|js)$/,'')+'_parametres_maj.json', archive());
+  if($('#ex4')) $('#ex4').onclick=()=>{ const b=new Blob(['window.NOLIO_ARCHIVE = '+JSON.stringify(archive())+';'],{type:'text/javascript'}); const l=document.createElement('a'); l.href=URL.createObjectURL(b); l.download=srcKey()+'.js'; document.body.appendChild(l); l.click(); setTimeout(()=>{URL.revokeObjectURL(l.href); l.remove();},500); };
+  $('#imp').onchange=e=>{ const f=e.target.files[0]; if(!f) return; const fr=new FileReader(); fr.onload=()=>{ try{ const j=JSON.parse(fr.result); const q=j.parametres||j; if(!Array.isArray(q.zones_allure)||!Array.isArray(q.zones_fc)||!Array.isArray(q.allures_specifiques)) throw new Error('zones_allure, zones_fc ou allures_specifiques absentes'); const d=defaultSpecifics({...copie(q), reference:q.reference||P.reference}); P.zones_allure=d.zones_allure; P.zones_fc=d.zones_fc; P.allures_specifiques=d.allures_specifiques; upd(); }catch(err){ alert('Paramètres illisibles : '+err.message); } }; fr.readAsText(f); };
 }
 /* Historique des allures : tableau éditable, courbe AM / VMA, lien vers les séances de chaque période */
 function alluresHistoryCard(){
   const A=S.allures||{periodes:[]}; const rows=[...(A.periodes||[]).slice().sort((a,b)=>a.debut.localeCompare(b.debut)), A.actuel].filter(Boolean);
   const base=S.params; const zp=(p,id)=>{ const r=zonePace(id, paramsForPeriod(base,p)); return r? `${r.rapide}–${r.lente}` : '–'; };
-  const nSeances=p=>{ if(String(p.saison)!==String(annee())) return null; return S.data.calendrier.evenements.filter(e=>e.type==='seance_prevue'&&periodOfEvent(e)===p).length; };
+  const nSeances=p=>{ const d=String(p.saison)===annee()? S.data : S.allData&&S.allData[p.saison]&&S.allData[p.saison].data; return d? d.calendrier.evenements.filter(e=>e.type==='seance_prevue'&&periodOfEvent(e)===p).length : null; };
   const pts=rows.filter(p=>p.am_temps||p.vma_kmh);
   const chart=(()=>{ const W=900,H=150,L=50,R=50,T=14,B=30; const n=pts.length; if(n<2) return ''; const x=i=>L+i*(W-L-R)/(n-1);
     const am=pts.map(p=>p.am_temps? toSec(p.am_temps)/42.195 : null); const ams=am.filter(v=>v); const amin=Math.min(...ams)-8, amax=Math.max(...ams)+8;
@@ -1344,7 +1388,7 @@ function bindAlluresHistory(main, rer){
     store.set('nolio_periodes_ajout',(store.get('nolio_periodes_ajout')||[]).concat([p])); applyAlluresEdits(); S._pcache={}; rer(); };
   bindPaceView(main, rer);
 }
-function renderSideBadge(){ const f=document.querySelector('nav.side .foot'); if(!f) return; const b=f.querySelector('.badge'); if(paramsModified()&&!b){ f.insertAdjacentHTML('beforeend','<br><span class="badge">Paramètres modifiés</span>'); } if(!paramsModified()&&b) b.remove(); }
+function renderSideBadge(){ const f=document.querySelector('nav.side .foot'); if(!f) return; const b=f.querySelector('.badge'); if(paramsModified()&&!b){ f.insertAdjacentHTML('beforeend','<br><span class="badge">Zones modifiées</span>'); } if(!paramsModified()&&b) b.remove(); }
 
 boot();
 </script>

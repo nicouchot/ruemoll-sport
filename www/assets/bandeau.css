@@ -1,0 +1,33 @@
+/* Bandeau commun à l'interface (index.html) et aux pages de comptes : titre et deux onglets avec menu. */
+:root { --barre: 54px; }
+.barre { position: sticky; top: 0; z-index: 50; height: var(--barre); display: flex; align-items: stretch; gap: 16px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.barre .marque { align-self: center; margin-right: auto; font-size: 16px; font-weight: 700; letter-spacing: .2px; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.barre a.marque:hover { text-decoration: none; }
+.onglets { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+.onglet { position: relative; display: flex; align-items: center; border-bottom: 3px solid transparent; border-top: 3px solid transparent; min-width: 0; }
+.onglet.on { border-bottom-color: var(--accent); }
+.onglet > a { padding: 7px 4px 7px 10px; border-radius: 8px 0 0 8px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+.onglet.on > a { color: var(--accent); font-weight: 600; }
+.onglet > a:hover, .onglet summary:hover { background: var(--soft); text-decoration: none; }
+.onglet summary { list-style: none; cursor: pointer; padding: 7px 9px; border-radius: 0 8px 8px 0; color: var(--muted); user-select: none; }
+.onglet summary::-webkit-details-marker { display: none; }
+.deroulant { position: absolute; right: 0; top: calc(100% + 4px); min-width: 230px; padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.18); }
+.deroulant a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--ink); white-space: nowrap; }
+.deroulant a:hover { background: var(--soft); text-decoration: none; }
+.deroulant .ico { width: 18px; text-align: center; }
+.deroulant form { margin: 6px 0 0; padding: 8px 4px 2px; border-top: 1px solid var(--line); }
+.deroulant .btn { width: 100%; }
+.app { min-height: calc(100vh - var(--barre)) !important; }
+nav.side { top: var(--barre) !important; height: calc(100vh - var(--barre)) !important; }
+@media (max-width: 800px) {
+  .barre { gap: 8px; padding: 0 10px; }
+  .barre .marque { font-size: 13px; line-height: 1.2; white-space: normal; }
+  .onglets { gap: 2px; }
+  .onglet > a { max-width: 29vw; padding-left: 4px; padding-right: 2px; font-size: 13px; }
+  .onglet summary { padding: 7px 6px; }
+  .deroulant { position: fixed; top: var(--barre); right: 8px; max-height: calc(100vh - var(--barre) - 16px); overflow: auto; }
+  .app { min-height: 0 !important; }
+  nav.side { position: static !important; height: auto !important; display: flex; flex-wrap: wrap; gap: 2px; padding: 8px !important; }
+  nav.side a.nav { margin: 0 !important; padding: 6px 9px !important; font-size: 13px; }
+  nav.side .foot { flex-basis: 100%; margin-top: 4px !important; }
+}

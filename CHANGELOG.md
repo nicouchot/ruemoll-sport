@@ -1,5 +1,27 @@
 # Journal des modifications
 
+## [0.3.0] - 2026-12-04
+
+### Modifié
+- L'application s'appelle « Carnet d'entraînement ».
+- Les écrans « Objectifs & compétitions » et « Allures & paramètres » deviennent « Objectifs » et « Paramètres ».
+- Bandeau en haut de toutes les pages : titre à gauche, à droite deux onglets « Entraînement » et nom de
+  l'utilisateur, chacun avec son menu d'accès rapide (▾). Chaque onglet a sa navigation latérale ; les liens
+  de compte et la déconnexion quittent le menu de l'interface.
+- La liste des saisons quitte le menu latéral : elle est placée en haut à gauche du Tableau de bord,
+  des Métriques santé et des Objectifs.
+- Calendrier : la navigation par mois et par année change de saison automatiquement.
+- Catalogue et Recherche : filtre « Toutes les saisons » ou une saison ; la recherche porte par défaut sur toutes.
+- Paramètres : les zones et allures spécifiques sont communes à toutes les saisons ; la VMA, la FC max
+  et l'allure marathon se règlent uniquement par période. Le bloc « Références » et le bouton
+  « Revenir aux valeurs AAAA » disparaissent ; « Annuler mes modifications des zones » n'apparaît qu'après
+  une modification. Une séance hors période garde les références de l'archive de son année.
+- Sur le site, les exports d'archive complète (utiles à la seule ouverture locale) ne sont plus proposés.
+
+### Ajouté
+- `www/assets/bandeau.css` et `www/assets/bandeau.js`, communs à l'interface et aux pages de comptes.
+- Réglage `nolio_zones` (remplace les réglages par saison `nolio_params_edit:*`, qui ne sont plus lus).
+
 ## [0.2.0] - 2026-12-04
 
 ### Modifié
