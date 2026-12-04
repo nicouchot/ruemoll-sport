@@ -6,7 +6,8 @@ PHP 8.4 avec `pdo_mysql`, MariaDB 10.11, racine web pointée sur `www/`.
 ## Base de données
 1. Dans phpMyAdmin (compte administrateur), onglet SQL : exécuter `sql/000_creation_base.exemple.sql`
    après avoir remplacé `A_REMPLACER` par un mot de passe long. Ne pas enregistrer le fichier avec ce mot de passe.
-2. Sélectionner la base `ruemoll_sport`, puis importer `sql/001_schema.sql`, `sql/002_prenom.sql` et `sql/003_donnees_compressees.sql`.
+2. Sélectionner la base `ruemoll_sport`, puis importer `sql/001_schema.sql`, `sql/002_prenom.sql`, `sql/003_donnees_compressees.sql` et
+   `sql/004_modele_relationnel.sql`. Sur une base existante, l'exporter avant d'ajouter un schéma.
 
 ## Configuration
 1. Copier `config/config.sample.php` en `config/config.php` (ignoré par Git).

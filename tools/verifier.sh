@@ -12,6 +12,10 @@ else
 fi
 echo "== Tests PHP"
 php tests/run.php
+echo "== Modèle relationnel"
+php tests/carnet.php
+echo "== Moteur d'allures : PHP et interface"
+php tests/moteur.php
 echo "== Tests de l'interface"
 JSC=/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc
 "$JSC" tests/stubs.js www/assets/securite.js tests/securite.js

@@ -12,11 +12,11 @@
 | `sql/` | Création de la base et schéma |
 | `private/` | Fichiers non publiés, hors Git (données, extractions brutes) |
 | `tools/` | Lanceur local pour Mac, contrôles (`verifier.sh`) |
-| `tests/` | Tests des classes PHP et du nettoyage des données |
+| `tests/` | Tests des classes PHP, du modèle relationnel, du moteur d'allures et du nettoyage des données |
 | `docs/` | Documentation d'usage de l'interface (`LISEZMOI.txt`) |
 
 La feuille de route est dans `docs/ROADMAP.md`, la conception de la bibliothèque de séances dans
-`docs/BIBLIOTHEQUE.md`. L'installation est décrite dans `docs/INSTALL.md`. La version courante est dans `VERSION`, l'historique dans `CHANGELOG.md`.
+`docs/BIBLIOTHEQUE.md`, le modèle de données dans `docs/MODELE.md`. L'installation est décrite dans `docs/INSTALL.md`. La version courante est dans `VERSION`, l'historique dans `CHANGELOG.md`.
 
 ## Pile technique
 

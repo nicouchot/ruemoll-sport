@@ -105,6 +105,15 @@ $verifier('réglages cloisonnés', Preferences::toutes(2) === []);
 Preferences::supprimer(2, 'nolio_saison');
 $verifier('suppression de réglage cloisonnée', Preferences::toutes(1) === ['nolio_saison' => '2030']);
 
+// Moteur d'allures
+$moteur = new Allures(['reference' => ['vma_kmh' => 15], 'zones_allure' => [['id' => 'Z1', 'pct_vma' => [60, 60]],
+    ['id' => 'Z3', 'pct_vma' => [80, 80]]]]);
+$verifier('durées et allures', Allures::secondes('1:02:03') === 3723 && Allures::allure(12) === '5:00'
+    && Allures::allure(null) === '–' && Allures::secondes('a:b') === null);
+$table = new Allures($moteur->parametres() + ['table_rpe' => Allures::TABLE_RPE]);
+$verifier('RPE d\'après la table', $table->vitesseCible(['rpe' => 5]) === 12.0 && $table->vitesseCible(['rpe' => 1]) === 9.0);
+$verifier('RPE sans table : formule actuelle', $moteur->vitesseCible(['rpe' => 6]) === 12);
+
 // Jeton et échappement
 $_SESSION = [];
 $verifier('jeton CSRF', Csrf::valide(Csrf::jeton()) && !Csrf::valide('faux'));

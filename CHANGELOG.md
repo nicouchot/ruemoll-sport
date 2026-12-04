@@ -1,5 +1,20 @@
 # Journal des modifications
 
+## [0.7.0] - 2026-12-04
+
+Début de la phase 1. Aucun changement visible : l'interface lit toujours les archives.
+
+### Ajouté
+- Modèle relationnel (`sql/004_modele_relationnel.sql`, `docs/MODELE.md`) : contextes de saison, configuration
+  d'allure, périodes, modèles et versions, séances planifiées et réalisées, autres événements, objectifs, métriques.
+- `Carnet` : migration des archives vers ces tables, fusion à chaque réimport sans toucher aux ajustements,
+  reconstitution du JSON attendu par l'interface.
+- `Allures` : moteur de calcul en PHP, comparé à celui de l'interface ; table RPE vers zone par défaut.
+- Contrôles : `tests/carnet.php` et `tests/moteur.php`, ajoutés à `tools/verifier.sh`.
+
+### Modifié
+- Décisions de la phase 1 consignées dans `docs/BIBLIOTHEQUE.md` et `docs/ROADMAP.md`.
+
 ## [0.6.0] - 2026-12-04
 
 ### Sécurité

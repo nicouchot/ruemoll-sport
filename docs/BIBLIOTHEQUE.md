@@ -40,9 +40,15 @@ Les allures sont fixées **à la planification**, d'après la configuration d'al
 - Les modèles partagés ne contiennent ni commentaire personnel ni contenu de coach sans accord.
 - Une proposition de l'IA est contrôlée contre le même format qu'un modèle saisi.
 
+## Décisions de la phase 1
+
+| Sujet | Décision |
+|---|---|
+| Bascule | Progressive : les nouvelles tables deviennent la référence, l'API reconstruit le format actuel, les archives restent en secours jusqu'à la phase 3 (voir `MODELE.md`) |
+| Réimport | Fusion : les éléments importés sont mis à jour par identifiant ; créations et ajustements de l'utilisateur ne sont jamais touchés |
+| Table RPE → zone par défaut | RPE 1-2 = Z1, 3-4 = Z2, 5-6 = Z3, 7 = Z4, 8 = Z5, 9 = Z6, 10 = Z7 ; réglable par coureur |
+| Période appliquée à la planification | Celle qui contient la date, avec choix manuel possible ; hors période, les références actuelles |
+
 ## À préciser pendant le développement
-- Période appliquée : celle qui contient la date, avec choix manuel d'une autre (comportement actuel de la
-  duplication) ; à confirmer.
 - Définition d'une séance « continue » pour l'estimation du RPE (à partir des tours), et usage de la médiane.
-- Valeurs par défaut de la table RPE → zone.
 - Cibles en texte libre du catalogue actuel : conservées en consigne ; allures fixes converties en zone, à revoir.

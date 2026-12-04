@@ -1,0 +1,64 @@
+{
+  "jeux": [
+    {
+      "nom": "exemple fictif",
+      "params": {
+        "reference": {"vma_kmh": 15, "fc_max_bpm": 185, "objectif_marathon": {"temps": "3:45:00"}},
+        "zones_allure": [
+          {"id": "Z1", "nom": "Zone 1", "pct_vma": [55, 65]},
+          {"id": "Z2", "nom": "Zone 2", "pct_vma": [65, 72.5]},
+          {"id": "Z3", "nom": "Zone 3", "pct_vma": [72.5, 80]},
+          {"id": "Z4", "nom": "Zone 4", "pct_vma": [80, 87]},
+          {"id": "Z5", "nom": "Zone 5", "pct_vma": [87, 95]},
+          {"id": "Z6", "nom": "Zone 6", "pct_vma": [95, 105]},
+          {"id": "Z7", "nom": "Zone 7", "pct_vma": [105, 130]}
+        ],
+        "zones_fc": [
+          {"id": "FC1", "pct_fc_max": [50, 60]},
+          {"id": "FC2", "pct_fc_max": [60, 70]},
+          {"id": "FC5", "pct_fc_max": [90, 100]}
+        ],
+        "allures_specifiques": [
+          {"id": "AM", "nom": "Allure marathon"},
+          {"id": "AM_P5", "nom": "AM + 5"},
+          {"id": "AS10", "nom": "Allure 10 km", "mode": "pct_vma", "pct": 90},
+          {"id": "DEC", "nom": "Décalée", "mode": "decalage", "base": "AS10", "decalage_s": -4},
+          {"id": "OLD", "nom": "Ancienne", "valeurs_2001": {"allure_min_km": "5:30"}, "valeurs_2002": {"allure_min_km": "5:10"}},
+          {"id": "VIDE", "nom": "Sans calcul"}
+        ]
+      },
+      "structures": [
+        [
+          {"type": "etape", "duree_s": 900, "cibles": [{"zone": "Z1"}]},
+          {"type": "repetition", "repetitions": 6, "etapes": [
+            {"type": "etape", "distance_m": 800, "libelle": " Fractionné ", "cibles": [{"zone": "Z5", "feuille": "4:05"}]},
+            {"type": "etape", "duree_s": 90, "cibles": [{"autre": "no_target"}]}
+          ]},
+          {"type": "repetition", "duree_totale_s": 1200, "etapes": [
+            {"type": "etape", "duree_s": 120, "cibles": [{"allure": "AM", "ecart_s": -8, "estimee": true}]},
+            {"type": "etape", "duree_s": 60, "cibles": [{"zone_fc": "FC2"}]}
+          ]},
+          {"type": "etape", "distance_m": 2000, "cibles": [{"allure": "AM_P5"}, {"cadence": [170, 180]}]},
+          {"type": "etape", "distance_m": 1000, "cibles": [{"allure": "DEC", "ecart_s": 12, "allure_min_km": "5:00"}]},
+          {"type": "etape", "duree_s": 300, "cibles": [{"pct_vma": [100, 110]}]},
+          {"type": "etape", "duree_s": 300, "cibles": [{"pct_vma": [null, 70]}]},
+          {"type": "etape", "duree_s": 600, "cibles": [{"rpe": 6}]},
+          {"type": "etape", "duree_s": 600, "cibles": [{"rpe": 8, "rpe_min": 7}]},
+          {"type": "etape", "libelle": "", "distance_m": 400, "cibles": [{"allure_min_km": "4:15"}]},
+          {"type": "etape", "fin_au_tour": true, "cibles": [{"autre": "texte libre"}]},
+          {"type": "etape", "cibles": [{"allure": "VIDE"}]},
+          {"type": "etape", "duree_s": 200, "cibles": [{"allure": "OLD"}, {"zone": "Z2", "estimee": true}]},
+          {"type": "etape", "duree_s": 100},
+          {"type": "exercice", "series": [{"repetitions": 12}, {"repetitions": 10}]},
+          {"type": "exercice", "series": [{"duree_s": 45, "recup_s": 30}, {"repetitions": 8, "recup_s": 20}]},
+          {"type": "superset", "exercices": [{"type": "exercice", "series": [{"duree_s": 30}]}]}
+        ]
+      ]
+    }
+  ],
+  "periodes": [
+    null,
+    {"id": "a", "vma_kmh": 16.2, "fc_max_bpm": 182, "am_temps": "3:30:00"},
+    {"id": "b", "vma_kmh": "13.8", "fc_max_bpm": null, "am_temps": null}
+  ]
+}

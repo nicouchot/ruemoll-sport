@@ -121,7 +121,7 @@ final class Archives
         $requete->execute();
     }
 
-    private static function compresser(string $json): string
+    public static function compresser(string $json): string
     {
         $stocke = (string) gzencode($json, 9);
         $limite = Db::tailleMaxEnvoi();
@@ -132,7 +132,7 @@ final class Archives
         return $stocke;
     }
 
-    private static function decompresser(string $stocke): string
+    public static function decompresser(string $stocke): string
     {
         // Les lignes enregistrées avant la compression sont du JSON en clair.
         if (!str_starts_with($stocke, "\x1f\x8b")) {

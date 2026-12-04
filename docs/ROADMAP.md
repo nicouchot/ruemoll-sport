@@ -34,8 +34,17 @@ La conception de la bibliothèque de séances est détaillée dans [BIBLIOTHEQUE
 | 6. Assistance IA | 1.3 | Création de modèle aidée, au format de la bibliothèque ; propositions selon charge, sommeil et objectif | Chaque proposition est expliquée et validée |
 | 7. Annexes | au fil de l'eau | Sauvegarde Drive et Garmin, nouvelles métriques, pente en trail, sports autres que la course | |
 
+L'environnement de test est différé : le développement se poursuit en production. La phase 1 modifiant la base,
+un export vérifié précède chaque migration.
+
 La demande d'accès Garmin et la création d'une application Nolio sont à lancer dès la phase 0.
 Une revue de sécurité précède chaque mise en ligne, avec contrôle du cloisonnement entre comptes dès la phase 1.
+
+## Avancement de la phase 1
+Fait (0.7.0) : schéma relationnel, moteur d'allures en PHP vérifié contre l'interface, migration et fusion
+vérifiées sur base de test. Reste : exécution du schéma en production, API lisant les nouvelles tables et
+déclenchement de la migration, écriture des réglages d'allure par coureur, estimation du RPE d'après
+l'historique, conversion du catalogue en brouillons.
 
 ## À décider
 - Framework de l'application monopage (proposition : Vue 3 avec Vite, API PHP sans framework ; Node sur le poste
