@@ -11,7 +11,10 @@ final class Utilisateurs
 
     public static function compter(): int
     {
-        return (int) Db::pdo()->query('SELECT COUNT(*) FROM users')->fetchColumn();
+        $requete = Db::pdo()->prepare('SELECT COUNT(*) FROM users');
+        $requete->execute();
+
+        return (int) $requete->fetchColumn();
     }
 
     /** @return array<string, mixed>|null */
@@ -35,7 +38,10 @@ final class Utilisateurs
     /** @return list<array<string, mixed>> */
     public static function lister(): array
     {
-        return Db::pdo()->query('SELECT * FROM users ORDER BY nom, email')->fetchAll();
+        $requete = Db::pdo()->prepare('SELECT * FROM users ORDER BY nom, email');
+        $requete->execute();
+
+        return array_values($requete->fetchAll());
     }
 
     public static function creer(string $email, string $prenom, string $nom, string $motDePasse, string $role = 'user'): void

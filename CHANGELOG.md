@@ -1,5 +1,21 @@
 # Journal des modifications
 
+## [0.6.0] - 2026-12-04
+
+### Sécurité
+- Politique de contenu stricte sur l'interface ; le code passe de `index.html` à `assets/app.js`.
+- Nettoyage de toute donnée lue (archives, imports, réglages) : balises, adresses, couleurs, identifiants.
+- Infobulles affichées en texte ; plus aucun code dans les attributs ni de lien `javascript:`.
+- Redirection en HTTPS et refus d'affichage dans un cadre pour l'interface.
+
+### Ajouté
+- Tests (`tests/`), analyse PHPStan niveau 8 (`phpstan.neon`) et contrôle unique `tools/verifier.sh`.
+- Documentation `docs/SECURITE.md` et `docs/SAUVEGARDE.md`, requête `sql/verification_restauration.sql`.
+
+### Modifié
+- Corrections demandées par l'analyse : lecture des requêtes, compte disparu en cours de session.
+- L'ouverture locale demande de garder le dossier `assets` à côté d'`index.html`.
+
 ## [0.5.1] - 2026-12-04
 
 ### Ajouté

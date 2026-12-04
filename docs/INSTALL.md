@@ -19,6 +19,11 @@ PHP 8.4 avec `pdo_mysql`, MariaDB 10.11, racine web pointée sur `www/`.
 
 Les autres comptes sont créés par l'administrateur (`/utilisateurs.php`).
 
+## Contrôles de développement
+`sh tools/verifier.sh` demande PHP et `tools/phpstan.phar` (hors Git), à télécharger depuis les versions
+officielles : https://github.com/phpstan/phpstan/releases. Sécurité : `docs/SECURITE.md` ; sauvegarde :
+`docs/SAUVEGARDE.md`.
+
 ## Vérification
 `/api/sante.php` doit répondre `{"base":"ok"}`. Autres réponses : `non configurée` (pas de `config.php`),
 `schéma incomplet` (tables manquantes), `erreur` (connexion impossible, détail dans le journal PHP).

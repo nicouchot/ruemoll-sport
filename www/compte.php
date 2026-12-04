@@ -14,7 +14,7 @@ if (Web::envoi()) {
     try {
         if (Web::champ('action') === 'identite') {
             Utilisateurs::definirIdentite((int) $utilisateur['id'], Web::champ('prenom'), Web::champ('nom'));
-            $utilisateur = Utilisateurs::parId((int) $utilisateur['id']);
+            $utilisateur = Utilisateurs::parId((int) $utilisateur['id']) ?? Web::rediriger('connexion.php');
             $message = 'Informations enregistrées.';
         } else {
             if (!password_verify(Web::champ('actuel'), $utilisateur['password_hash'])) {
@@ -24,7 +24,7 @@ if (Web::envoi()) {
                 throw new InvalidArgumentException('Les deux mots de passe diffèrent.');
             }
             Utilisateurs::definirMotDePasse((int) $utilisateur['id'], Web::champ('mot_de_passe'));
-            $utilisateur = Utilisateurs::parId((int) $utilisateur['id']);
+            $utilisateur = Utilisateurs::parId((int) $utilisateur['id']) ?? Web::rediriger('connexion.php');
             session_regenerate_id(true);
             Auth::memoriser($utilisateur);
             $message = 'Mot de passe modifié.';

@@ -15,10 +15,16 @@ try {
     if (!Db::estConfiguree()) {
         $base = 'non configurée';
     } else {
-        $presentes = Db::pdo()->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
+        $lire = static function (string $sql): PDOStatement {
+            $requete = Db::pdo()->prepare($sql);
+            $requete->execute();
+
+            return $requete;
+        };
+        $presentes = $lire('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
         $complet = array_diff(TABLES_ATTENDUES, $presentes) === []
-            && Db::pdo()->query("SHOW COLUMNS FROM users LIKE 'prenom'")->fetch() !== false
-            && (Db::pdo()->query("SHOW COLUMNS FROM saisons LIKE 'donnees'")->fetch()['Type'] ?? '') === 'longblob';
+            && $lire("SHOW COLUMNS FROM users LIKE 'prenom'")->fetch() !== false
+            && ($lire("SHOW COLUMNS FROM saisons LIKE 'donnees'")->fetch()['Type'] ?? '') === 'longblob';
         $base = $complet ? 'ok' : 'schéma incomplet';
     }
 } catch (Throwable $e) {

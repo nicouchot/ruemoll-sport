@@ -11,7 +11,8 @@
 | `config/` | Configuration locale (`config.php`, hors Git) et son modèle |
 | `sql/` | Création de la base et schéma |
 | `private/` | Fichiers non publiés, hors Git (données, extractions brutes) |
-| `tools/` | Lanceur local pour Mac |
+| `tools/` | Lanceur local pour Mac, contrôles (`verifier.sh`) |
+| `tests/` | Tests des classes PHP et du nettoyage des données |
 | `docs/` | Documentation d'usage de l'interface (`LISEZMOI.txt`) |
 
 La feuille de route est dans `docs/ROADMAP.md`, la conception de la bibliothèque de séances dans

@@ -1,0 +1,10 @@
+parameters:
+    level: 8
+    paths:
+        - _include
+        - www
+        - tests
+    bootstrapFiles:
+        - _include/bootstrap.php
+    scanDirectories:
+        - _include

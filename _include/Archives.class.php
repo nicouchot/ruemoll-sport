@@ -15,7 +15,7 @@ final class Archives
         );
         $requete->execute([$userId]);
 
-        return $requete->fetchAll();
+        return array_values($requete->fetchAll());
     }
 
     /** @return list<array<string, mixed>> */
@@ -26,7 +26,7 @@ final class Archives
         );
         $requete->execute([$userId]);
 
-        return $requete->fetchAll();
+        return array_values($requete->fetchAll());
     }
 
     public static function saison(int $userId, int $annee): ?string

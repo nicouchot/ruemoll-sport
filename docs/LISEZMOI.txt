@@ -8,6 +8,7 @@ Contenu du dossier
 ------------------
 Racine web (www/) :
 - index.html                      : l'interface (un seul fichier, sans dépendance internet)
+- assets/app.js, securite.js       : code de l'interface et protections
 - api/, pages .php                : comptes, import et lecture des données depuis la base
 - saisons.sample.js               : modèle de liste des saisons pour l'ouverture locale
 
@@ -31,7 +32,7 @@ itineraires.json (parcours). En ouverture locale, leurs versions .js et saisons.
 Ouverture locale (sans serveur PHP)
 -----------------------------------
 Le plus simple : double-clique sur index.html (les fichiers index.html et nolio_2026_archive.js
-doivent être dans le même dossier). L'archive se charge automatiquement, sans serveur.
+doivent être dans le même dossier, avec le dossier assets). L'archive se charge automatiquement, sans serveur.
 
 L'interface cherche les données dans cet ordre :
   1. nolio_2026_archive.json, si elle est ouverte via le lanceur (serveur local) ;

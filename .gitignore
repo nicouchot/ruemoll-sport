@@ -21,3 +21,4 @@ www/saisons.js
 @eaDir/
 *.log
 /vendor/
+/tools/phpstan.phar

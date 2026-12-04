@@ -38,7 +38,10 @@ final class Db
             return null;
         }
 
-        return (int) self::pdo()->query('SELECT @@max_allowed_packet')->fetchColumn();
+        $requete = self::pdo()->prepare('SELECT @@max_allowed_packet');
+        $requete->execute();
+
+        return (int) $requete->fetchColumn();
     }
 
     private static function cheminConfig(): string
