@@ -197,8 +197,89 @@ const ymd = dt => dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'
 /* ===================== Compte connecté et accès aux données ===================== */
 // MOI reste null en ouverture locale (fichiers) ; sur le site, les données viennent de la base.
 let MOI = null, PREFIXE = '';
-// réglages du navigateur : le premier compte connecté garde les clés existantes, les autres ont les leurs
-const store = { get(k){ try{ return JSON.parse(localStorage.getItem(PREFIXE+k)); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(PREFIXE+k,JSON.stringify(v)); }catch(e){} }, del(k){ try{ localStorage.removeItem(PREFIXE+k);}catch(e){} } };
+/* Réglages et saisies : dans le navigateur en ouverture locale, dans le compte sur le site.
+   Sur le site, REGLAGES garde en mémoire le JSON de chaque clé ; chaque écriture entre dans une
+   file d'attente conservée dans le navigateur jusqu'à confirmation du serveur. */
+let REGLAGES = null;
+const MOTIF_CLE = /^nolio_[a-z0-9_]+(:[A-Za-z0-9_.\-]{1,120})?$/;
+const local = {
+  get(k){ try{ return JSON.parse(localStorage.getItem(PREFIXE+k)); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(PREFIXE+k,JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(PREFIXE+k);}catch(e){} } };
+const store = {
+  get(k){ if(!REGLAGES) return local.get(k); const t=REGLAGES.get(k); return t===undefined? null : JSON.parse(t); },
+  set(k,v){ if(!REGLAGES) return local.set(k,v); const t=JSON.stringify(v); if(t===undefined||REGLAGES.get(k)===t) return; REGLAGES.set(k,t); mettreEnAttente(k,t); },
+  del(k){ if(!REGLAGES) return local.del(k); if(!REGLAGES.delete(k)) return; mettreEnAttente(k,null); } };
+// file d'attente : clé => JSON à enregistrer, ou null pour une suppression
+let ATTENTE = {}, EN_MEMOIRE = false, ENVOI = false, RELANCE = null;
+const cleAttente = () => 'nolio_attente:'+MOI.id;
+function lireAttente(){ if(!EN_MEMOIRE) try{ return JSON.parse(localStorage.getItem(cleAttente()))||{}; }catch(e){} return {...ATTENTE}; }
+function ecrireAttente(q){ ATTENTE=q; try{ if(Object.keys(q).length) localStorage.setItem(cleAttente(),JSON.stringify(q)); else localStorage.removeItem(cleAttente()); EN_MEMOIRE=false; }catch(e){ EN_MEMOIRE=true; } }
+function mettreEnAttente(k,t){ const q=lireAttente(); q[k]=t; ecrireAttente(q); envoyer(); }
+function retirerAttente(k,t){ const q=lireAttente(); if(q[k]===t){ delete q[k]; ecrireAttente(q); } }
+async function envoyer(){
+  if(ENVOI) return; ENVOI=true; clearTimeout(RELANCE);
+  let refus='';
+  try{
+    for(;;){
+      const q=lireAttente(), k=Object.keys(q)[0]; if(k===undefined) break;
+      const t=q[k];
+      const corps = t===null? JSON.stringify({cle:k, supprimer:true}) : '{"cle":'+JSON.stringify(k)+',"valeur":'+t+'}';
+      let r; try{ r=await fetch('api/preferences.php',{method:'POST', cache:'no-store', headers:{'Content-Type':'application/json','X-CSRF-Token':MOI.csrf}, body:corps}); }catch(e){ r=null; }
+      if(r&&r.ok){ retirerAttente(k,t); continue; }
+      if(r&&(r.status===413||r.status===422)){ retirerAttente(k,t); refus='Une modification a été refusée par le serveur (trop volumineuse) : exportez vos données avant de quitter la page.'; continue; }
+      if(r&&r.status===401) return avertir('Session expirée : vos dernières modifications sont en attente. ', 'Se reconnecter', ()=>location.assign('connexion.php'));
+      if(r&&r.status===403) return avertir('Modifications en attente d\'enregistrement. ', 'Recharger la page', ()=>location.reload());
+      RELANCE=setTimeout(envoyer,15000);
+      return avertir('Enregistrement impossible pour le moment : nouvel essai automatique. ', 'Réessayer', envoyer);
+    }
+    avertir(refus);
+  } finally { ENVOI=false; }
+}
+function avertir(texte, action, faire){
+  let b=document.getElementById('avis');
+  if(!texte){ if(b) b.remove(); return; }
+  if(!b){ b=document.createElement('div'); b.id='avis'; b.setAttribute('role','alert'); b.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:1000;max-width:90vw;background:#8a4b00;color:#fff;padding:10px 16px;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.3);font-size:14px'; document.body.appendChild(b); }
+  b.textContent=texte;
+  if(action){ const x=document.createElement('button'); x.className='btn'; x.style.marginLeft='6px'; x.textContent=action; x.onclick=faire; b.appendChild(x); }
+}
+async function telechargerReglages(){
+  const r=await fetch('api/preferences.php',{cache:'no-store'});
+  if(r.status===401) return allerA('connexion.php');
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  const m=new Map(Object.entries((await r.json()).reglages).map(([k,v])=>[k,JSON.stringify(v)]));
+  // ce qui n'est pas encore enregistré l'emporte sur la version du serveur
+  Object.entries(lireAttente()).forEach(([k,t])=>t===null? m.delete(k) : m.set(k,t));
+  return m;
+}
+// Reprise, une seule fois par navigateur et par compte, de ce qui y était enregistré avant.
+// Les valeurs d'origine restent dans le navigateur. En cas de doublon, le compte l'emporte.
+function reprendreNavigateur(){
+  const fait='nolio_migre:'+MOI.id;
+  try{
+    if(localStorage.getItem(fait)) return;
+    const cles=[]; for(let i=0;i<localStorage.length;i++){ const c=localStorage.key(i); if(!c.startsWith(PREFIXE+'nolio_')) continue; const k=c.slice(PREFIXE.length); if(MOTIF_CLE.test(k)&&!/^nolio_(proprietaire|attente|migre)(:|$)/.test(k)) cles.push(k); }
+    cles.forEach(k=>{ const ancien=local.get(k); if(ancien===null) return; const actuel=store.get(k); if(actuel===null) return store.set(k,ancien); store.set(k,fusionner(actuel,ancien)); });
+    localStorage.setItem(fait,new Date().toISOString());
+  }catch(e){ console.error('Reprise des réglages du navigateur', e); }
+}
+function fusionner(actuel, ancien){
+  if(Array.isArray(actuel)&&Array.isArray(ancien)){ if(![...actuel,...ancien].every(x=>x&&x.id)) return actuel; const ids=new Set(actuel.map(x=>x.id)); return actuel.concat(ancien.filter(x=>!ids.has(x.id))); }
+  const objet=x=>x&&typeof x==='object'&&!Array.isArray(x);
+  return objet(actuel)&&objet(ancien)? {...ancien, ...actuel} : actuel;
+}
+// Sans les réglages du compte, l'interface ne démarre pas : une saisie écraserait ceux du serveur.
+async function chargerReglages(){
+  try{ REGLAGES=await telechargerReglages(); }
+  catch(e){ avertir('Vos réglages n\'ont pas pu être chargés. ', 'Réessayer', ()=>location.reload()); return jamais(); }
+  reprendreNavigateur();
+  envoyer();
+  // un autre onglet ou appareil a pu modifier le compte
+  document.addEventListener('visibilitychange', async()=>{ if(document.visibilityState!=='visible') return; if(Object.keys(lireAttente()).length) return envoyer(); try{ const m=await telechargerReglages(); if(!Object.keys(lireAttente()).length) REGLAGES=m; }catch(e){} });
+  window.addEventListener('online', envoyer);
+}
+// lieu d'enregistrement, pour les textes de l'interface
+const lieu = () => MOI? 'dans votre compte' : 'dans ce navigateur';
 const jamais = () => new Promise(()=>{}); // la page est en cours de remplacement
 function allerA(page){ location.replace(page); return jamais(); }
 async function identifier(){
@@ -209,6 +290,7 @@ async function identifier(){
   if(!j.saisons.length) return allerA('donnees.php');
   MOI=j; SAISONS=j.saisons.map(x=>({annee:x.annee, fichier:'nolio_'+x.annee+'_archive', libelle:x.libelle}));
   try{ let p=localStorage.getItem('nolio_proprietaire'); if(!p){ p=String(j.id); localStorage.setItem('nolio_proprietaire',p); } PREFIXE = p===String(j.id)? '' : 'u'+j.id+':'; }catch(e){}
+  await chargerReglages();
 }
 async function lireDonnees(nom){
   if(!MOI) return fetch(nom,{cache:'no-store'});
@@ -492,7 +574,7 @@ function vDup(main, id){
       <p class="small">Durée / distance (structure) : ${tot(B)}${dd(A.dur,B.dur,hms)}${dd(A.km,B.km,v=>nf(v,1)+' km')}</p>
       ${warnings.length?`<ul class="small warn" style="margin:0 0 8px;padding-left:18px">${warnings.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
       ${tgtHTML}
-      <div class="row" style="margin-top:12px"><button class="btn" id="dpok" style="background:var(--accent);color:#fff;border-color:var(--accent)">Créer la séance planifiée</button><span class="small muted">Enregistrée dans ce navigateur ; « Séances planifiées » › Exporter pour la conserver.</span></div></div></div>`;
+      <div class="row" style="margin-top:12px"><button class="btn" id="dpok" style="background:var(--accent);color:#fff;border-color:var(--accent)">Créer la séance planifiée</button><span class="small muted">Enregistrée ${lieu()} ; « Séances planifiées » › Exporter pour la conserver.</span></div></div></div>`;
   const upd=()=>{ F.date=$('#dpdate').value||F.date; F.titre=$('#dptitre').value; vDup(main,id); };
   $('#dpdate').onchange=()=>{ const d=$('#dpdate').value; if(d){ F.date=d; const p=periodOfEvent({date:d}); if(p) F.periode=p.id; } F.titre=$('#dptitre').value; vDup(main,id); };
   $('#dpper').onchange=ev=>{ F.periode=ev.target.value; upd(); };
@@ -515,7 +597,7 @@ function vPlanif(main){
   main.innerHTML=`<div class="top"><div><h2>Séances planifiées</h2><div class="hint">Séances dupliquées vers une période (allures recalculées). Pour en créer : bouton « Dupliquer » d'une séance prévue (fiche) ou d'une séance type (catalogue).</div></div>
     <div class="row"><button class="btn" id="plexp">Exporter (JSON)</button><label class="btn" style="cursor:pointer">Importer…<input type="file" id="plimp" accept=".json" style="display:none"></label></div></div>
     <div class="card">${L.length?`<table class="cc"><colgroup><col style="width:150px"><col><col style="width:210px"><col style="width:72px"><col style="width:58px"><col style="width:166px"><col style="width:100px"></colgroup><tr><th>Date</th><th>Séance</th><th>Période</th><th>Durée</th><th>Km</th><th>Profil</th><th></th></tr>${rows}</table>`:'<p class="muted">Aucune séance planifiée pour l\'instant.</p>'}
-    <p class="small muted">Enregistrées dans ce navigateur (par adresse du site) : exporte-les pour les conserver ou les retrouver ailleurs. Une séance dont l'année n'a pas de saison chargée n'apparaît que dans cette liste.</p></div>`;
+    <p class="small muted">${MOI?'Enregistrées dans votre compte : vous les retrouvez sur tous vos appareils.':'Enregistrées dans ce navigateur (par adresse du site) : exporte-les pour les conserver ou les retrouver ailleurs.'} Une séance dont l'année n'a pas de saison chargée n'apparaît que dans cette liste.</p></div>`;
   main.querySelectorAll('[data-pldel]').forEach(b=>b.onclick=()=>{ deletePlan(b.dataset.pldel); load(S.data,S.file); });
   main.querySelectorAll('[data-plgo]').forEach(a=>a.onclick=ev=>{ ev.preventDefault(); const [yy,pid]=a.dataset.plgo.split('|'); changeSaison(yy,'#/evt/'+encodeURIComponent(pid)); });
   $('#plexp').onclick=()=>download('seances_planifiees.json',{genere_le:new Date().toISOString(), seances:plansAll(), periodes_ajoutees:store.get('nolio_periodes_ajout')||[]});
@@ -1023,7 +1105,7 @@ function vCatalogue2(main,famSel){
     <div class="seg" id="cst">${[['','Toutes'],['avec','Avec structure'],['sans','Sans structure']].map(([v,l])=>`<button data-s="${v}" class="${cs===v?'on':''}">${l}</button>`).join('')}</div>
     <button class="btn" id="cfoldall">${shown.every(f=>fold.has(f.id))?'Tout déplier':'Tout replier'}</button><button class="btn" id="cexp2">Exporter (JSON)</button></div></div>
     <div style="margin:-4px 0 10px">${paceViewSelect(null)}</div>
-    ${edits?`<p class="small"><span class="moved">${edits} catégorie(s) modifiée(s)</span> <span class="muted">— enregistrées dans ce navigateur et appliquées partout (calendrier, catalogue, fiches). Pour les rendre permanentes : « Allures & paramètres » › « Archive en .js » ou « Archive complète », puis remplacer le fichier de la saison.</span></p>`:''}
+    ${edits?`<p class="small"><span class="moved">${edits} catégorie(s) modifiée(s)</span> <span class="muted">— enregistrées ${lieu()} et appliquées partout (calendrier, catalogue, fiches). Pour les rendre permanentes : « Allures & paramètres » › « Archive en .js » ou « Archive complète », puis remplacer le fichier de la saison.</span></p>`:''}
     ${shown.map(f=>{ const fo=fold.has(f.id) && !sel; const n=f.rows.reduce((a,r)=>a+nOcc(r),0); return `<div class="card fam ${fo?'folded':''}" style="padding-bottom:${fo?14:6}px"><h3><button class="fold" data-fold="${esc(f.id)}" data-tip="${fo?'Déplier':'Replier'} la catégorie">${fo?'▸':'▾'}</button>${S.renFam===f.id?`<input class="renin" id="renin" value="${esc(f.nom)}"><button class="btn" id="renok">OK</button><button class="btn" id="renno">Annuler</button>${famNamesOv()[f.id]?`<button class="btn" id="rendef" data-tip="Nom d'origine : ${esc(FAM_NOMS_DEF[f.id]||'')}">Nom d'origine</button>`:''}`:`${esc(f.nom)}<button class="fold" data-ren="${esc(f.id)}" data-tip="Renommer la catégorie">✎</button>`} <span class="tag">${f.rows.length} séance(s) type</span><span class="small muted">${n} occurrence(s)</span></h3>
       ${fo?'':`<table class="cc ${S.catAll?'all':''}"><colgroup>${S.catAll?'<col class="c-sa">':''}<col class="c-nom"><col class="c-sp"><col class="c-co"><col class="c-du"><col class="c-km"><col class="c-n"><col class="c-pf"></colgroup><tr>${S.catAll?'<th>Saison</th>':''}<th>Séance</th><th>Sport</th><th>Coach</th><th>Durée</th><th>Km</th><th>Fois</th><th>Profil</th></tr>
       ${f.rows.map(r=>withParamsR(r,()=>`<tr class="it ${open===r.key?'open':''}" data-open="${esc(r.key)}">${S.catAll?`<td>${[...new Set((r.decl||[r]).map(d=>d.st.saison.annee))].map(a=>`<span class="tag">${esc(a)}</span>`).join(' ')}</td>`:''}<td><b>${esc(r.nom)}</b> ${r.decl?`<span class="tag decl-t" data-tip="${esc(r.decl.map(d=>d.st.saison.annee+' · '+(coachsOf(d).join(', ')||'?')+' · '+d.nom).join('<br>'))}">${r.decl.length} déclinaisons</span> `:''}${r.item.famille_origine?'<span class="moved">déplacée</span>':''}${r.k==='s'?' <span class="small muted">· sans structure</span>':''}</td><td><span class="chip"><span class="dot" style="background:${sportCol(r.sport)}"></span>${esc(r.sport||'–')}</span></td><td class="small">${esc([...new Set((r.decl||[r]).flatMap(coachsOf))].join(', ')||'–')}</td><td class="mono small">${durTxt(r)}</td><td class="mono small">${kmTxt(r)}</td><td class="mono">${nOcc(r)}</td><td class="pf">${r.k==='v'?profileSVG(r.item.structure,18):''}</td></tr>${open===r.key?(r.decl?detailG(r):detail(r)):''}`)).join('')}</table>`}</div>`; }).join('')}`;
@@ -1160,7 +1242,7 @@ function vPaces(main){
   const allV=(S.data.catalogue.familles||[]).flatMap(f=>f.variantes.map(v=>({...v,fam:f.nom})));
   const V=allV.find(v=>v.id===varSel);
   main.innerHTML=`<div class="top"><div><h2>Allures & paramètres</h2><div class="hint">Historique des allures par période de préparation, puis paramètres de base de la saison (zones, allures spécifiques).</div></div>
-    <div class="row">${paramsModified()?'<span class="badge">Modifié (enregistré dans ce navigateur)</span>':''}<button class="btn" id="reset">Revenir aux valeurs ${annee()}</button></div></div>
+    <div class="row">${paramsModified()?'<span class="badge">Modifié (enregistré '+lieu()+')</span>':''}<button class="btn" id="reset">Revenir aux valeurs ${annee()}</button></div></div>
   ${alluresHistoryCard()}
   <h3 style="margin:18px 0 4px">Paramètres de base de la saison ${esc(annee())}</h3><p class="small muted" style="margin:0 0 10px">Zones (% VMA, % FC max) et allures spécifiques. Pour une séance située dans une période, la VMA, la FC max et l'allure marathon sont celles de la période (tableau ci-dessus) ; ces valeurs de base servent hors période.</p>
   <div class="grid g3">
@@ -1192,7 +1274,7 @@ function vPaces(main){
     <button class="btn" id="ex3">Archive complète avec ces paramètres</button>
     <button class="btn" id="ex4" data-tip="Fichier à placer à côté de index.html : l'interface le charge directement au double-clic, sans serveur">Archive en .js (ouverture directe)</button>
     <label class="btn">Importer des paramètres…<input type="file" id="imp" accept=".json" style="display:none"></label></div>
-    <p class="small muted">Les modifications sont conservées dans ce navigateur jusqu'à « Revenir aux valeurs ${annee()} ». L'archive exportée reprend toutes les données de ${esc(S.file)} avec la section <span class="mono">parametres</span> remplacée.</p></div>`;
+    <p class="small muted">Les modifications sont conservées ${lieu()} jusqu'à « Revenir aux valeurs ${annee()} ». L'archive exportée reprend toutes les données de ${esc(S.file)} avec la section <span class="mono">parametres</span> remplacée.</p></div>`;
   const upd=()=>{ saveParams(); S._search=null; S._pcache={}; vPaces(main); renderSideBadge(); };
   bindAlluresHistory(main, ()=>vPaces(main));
   const bindNum=(attr,fn)=>main.querySelectorAll(`[${attr}]`).forEach(inp=>inp.onchange=()=>{ fn(Number(inp.getAttribute(attr)), inp.value); upd(); });
@@ -1245,7 +1327,7 @@ function alluresHistoryCard(){
       <td><input type="number" step="0.1" id="apvma" placeholder="${esc(S.allures&&S.allures.actuel?S.allures.actuel.vma_kmh:'')}" style="width:64px"></td><td><input type="number" id="apfc" placeholder="${esc(S.allures&&S.allures.actuel?S.allures.actuel.fc_max_bpm:'')}" style="width:56px"></td>
       <td><input id="apam" placeholder="h:mm:ss" style="width:72px"></td><td colspan="5"><button class="btn" id="apok">+ Ajouter la période</button> <span class="small muted">vide = valeurs actuelles</span></td></tr></table></div>
     ${chart}
-    <p class="small muted">Chaque séance utilise les allures de sa période ; le sélecteur « Allures affichées » (ici, dans le catalogue et dans les fiches) permet de les revoir avec les allures actuelles ou celles d'une autre période — base de la future duplication de séance vers la période en cours. Les modifications sont enregistrées dans ce navigateur ; « Exporter allures.json » pour les conserver.</p></div>`;
+    <p class="small muted">Chaque séance utilise les allures de sa période ; le sélecteur « Allures affichées » (ici, dans le catalogue et dans les fiches) permet de les revoir avec les allures actuelles ou celles d'une autre période — base de la future duplication de séance vers la période en cours. Les modifications sont enregistrées ${lieu()} ; « Exporter allures.json » pour les conserver.</p></div>`;
 }
 function bindAlluresHistory(main, rer){
   const ed=()=>store.get('nolio_allures_edit')||{}; const save=(id,k,v)=>{ const e=ed(); const p=periodById(id); const o=(p&&p._orig)||p||{}; e[id]=Object.assign({vma_kmh:o.vma_kmh,fc_max_bpm:o.fc_max_bpm,am_temps:o.am_temps}, e[id]||{}, {[k]:v}); store.set('nolio_allures_edit',e); applyAlluresEdits(); S._search=null; rer(); };

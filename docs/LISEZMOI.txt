@@ -1,6 +1,9 @@
 ARCHIVES D'ENTRAÎNEMENT – INTERFACE WEB
 =============================================================
 
+Sur le site (compte connecté), ce que ce document dit « enregistré dans le navigateur » est enregistré
+dans le compte ; seul le fonctionnement en ouverture locale garde les réglages dans le navigateur.
+
 Contenu du dossier
 ------------------
 Racine web (www/) :

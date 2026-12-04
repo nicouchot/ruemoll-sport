@@ -1,5 +1,20 @@
 # Journal des modifications
 
+## [0.2.0] - 2026-12-04
+
+### Modifié
+- Sur le site, les réglages et saisies de l'interface (séances planifiées, périodes d'allures ajoutées
+  ou modifiées, catégories et sports corrigés, paramètres de saison, préférences d'affichage) sont
+  enregistrés dans le compte et non plus dans le navigateur : on les retrouve d'un appareil à l'autre.
+- Textes de l'interface adaptés (« dans votre compte »). L'ouverture locale sans serveur est inchangée.
+
+### Ajouté
+- `www/api/preferences.php` et `_include/Preferences.class.php` (table `preferences` existante, aucune migration SQL) :
+  jeton CSRF en en-tête, clés contrôlées, 900 000 octets au plus par réglage, 200 réglages par compte.
+- Reprise automatique, à la première visite de chaque navigateur, de ce qui y était enregistré
+  (fusion sans écraser le compte ; les valeurs d'origine restent dans le navigateur).
+- File d'attente en cas de coupure ou de session expirée, avec un message à l'écran et renvoi ultérieur.
+
 ## [0.1.0] - 2026-12-04
 
 ### Modifié

@@ -28,6 +28,12 @@ L'installation est décrite dans `docs/INSTALL.md`. La version courante est dans
 Chacun gère son plan ; il n'y a pas de rôle coach. `/donnees.php` importe les archives de saison,
 allures et itinéraires ; un import direct depuis Nolio reste à étudier.
 
+## Réglages et saisies
+
+Sur le site, ils sont enregistrés par compte (table `preferences`, `/api/preferences.php`). Les modifications
+non confirmées restent en attente dans le navigateur et sont renvoyées ensuite. Entre deux appareils,
+la dernière écriture d'un réglage l'emporte.
+
 ## Données
 
 Les données d'entraînement et de santé sont en base et ne sont pas versionnées. Elles s'importent par

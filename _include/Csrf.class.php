@@ -17,10 +17,15 @@ final class Csrf
         return '<input type="hidden" name="csrf" value="' . self::jeton() . '">';
     }
 
+    public static function valide(string $jeton): bool
+    {
+        return hash_equals(self::jeton(), $jeton);
+    }
+
     /** Arrête la requête si le jeton envoyé ne correspond pas. */
     public static function exiger(): void
     {
-        if (!hash_equals(self::jeton(), Web::champ('csrf'))) {
+        if (!self::valide(Web::champ('csrf'))) {
             http_response_code(400);
             exit('Formulaire expiré : revenir à la page précédente et la recharger.');
         }
